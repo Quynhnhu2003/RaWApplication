@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using RaWMVC.Areas.Identity.Data;
@@ -11,6 +11,7 @@ using RaWMVC.Data.Entities;
 namespace RaWMVC.Controllers
 {
     [Authorize(Roles = "Admintrator")]
+    [AutoValidateAntiforgeryToken]
     public class UserController : Controller
     {
         private readonly RaWDbContext _context;
@@ -30,59 +31,23 @@ namespace RaWMVC.Controllers
             _logger = logger;
         }
 
-        public async Task<IActionResult> Index()
+        [HttpGet]
+        public async Task<IActionResult> Index(string? search, int page=1)
         {
-            var roles = await _roleManager.Roles.ToListAsync();
-            ViewBag.Roles = roles;
-
-            return View();
+            var q=_userManager.Users.AsNoTracking(); search=search?.Trim(); if(search?.Length>100)return BadRequest();
+            if(!string.IsNullOrEmpty(search)) q=q.Where(u=>u.UserName!.Contains(search)||u.Email!.Contains(search));
+            var total=await q.CountAsync(); page=Math.Clamp(page,1,Math.Max(1,(total+19)/20));
+            var rows=await q.OrderBy(u=>u.UserName).ThenBy(u=>u.Id).Skip((page-1)*20).Take(20).ToListAsync();
+            var roles=new Dictionary<string,string>(); foreach(var u in rows) roles[u.Id]=string.Join(", ",await _userManager.GetRolesAsync(u));
+            ViewBag.UserRoles=roles; ViewBag.Page=page; ViewBag.TotalPages=Math.Max(1,(total+19)/20); ViewBag.Search=search;
+            return View(rows);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(AccountViewModel accountVM)
         {
-            var returnURL = "~/Identity/Account/Login";
-
-            // Create a new user with the provided username
-            var newUser = new RaWMVCUser
-            {
-                UserName = accountVM.Username // Use Username instead of Email
-            };
-
-            // Create the user with the provided password
-            var result = await _userManager.CreateAsync(newUser, accountVM.Password);
-            if (result.Succeeded)
-            {
-                _logger.LogInformation("User created a new account.");
-
-                // Check and assign the role
-                if (!string.IsNullOrEmpty(accountVM.Role))
-                {
-                    var role = await _roleManager.FindByNameAsync(accountVM.Role);
-                    if (role != null)
-                    {
-                        await _userManager.AddToRoleAsync(newUser, role.Name);
-                    }
-                    else
-                    {
-                        ModelState.AddModelError(string.Empty, "Role does not exist.");
-                        return View(accountVM);
-                    }
-                }
-
-                // Sign in the user directly
-                await _signInManager.SignInAsync(newUser, isPersistent: false);
-                return LocalRedirect(returnURL);
-            }
-
-            // Handle errors and return the view with the validation messages
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(string.Empty, error.Description);
-            }
-
-            return View(accountVM);
+            return StatusCode(409, "Account creation is disabled in the demo admin console. Use normal registration.");
         }
 
         [HttpGet]
@@ -103,100 +68,18 @@ namespace RaWMVC.Controllers
                 Role = currentRole
             };
 
-            return View(nameof(Index), model);
+            return RedirectToAction(nameof(Index), new { search = user.UserName });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(AccountViewModel accountVM)
         {
-            try
-            {
-                var account = await _userManager.FindByIdAsync(accountVM.Id);
-                if (account == null) return BadRequest("User not found");
-
-                // Update user's username
-                account.UserName = accountVM.Username; // Change Email to Username
-
-                var updateResult = await _userManager.UpdateAsync(account);
-                if (!updateResult.Succeeded)
-                {
-                    foreach (var error in updateResult.Errors)
-                    {
-                        ModelState.AddModelError(string.Empty, error.Description);
-                    }
-                    return View(accountVM);
-                }
-
-                // Get the user's current roles
-                var currentRoles = await _userManager.GetRolesAsync(account);
-
-                ViewBag.Roles = await _roleManager.Roles.ToListAsync();
-
-                // Remove the current roles if any
-                if (currentRoles.Count > 0)
-                {
-                    await _userManager.RemoveFromRolesAsync(account, currentRoles);
-                }
-
-                // Assign the new role (if a valid one was selected)
-                if (!string.IsNullOrEmpty(accountVM.Role))
-                {
-                    var newRole = await _roleManager.FindByNameAsync(accountVM.Role);
-                    if (newRole != null)
-                    {
-                        await _userManager.AddToRoleAsync(account, newRole.Name);
-                    }
-                    else
-                    {
-                        ModelState.AddModelError(string.Empty, "Selected role does not exist.");
-                        return View(accountVM);
-                    }
-                }
-
-                // Display a success message and redirect
-                TempData["Message"] = "Account updated successfully.";
-                return RedirectToAction(nameof(Index));
-            }
-            catch
-            {
-                TempData["Message"] = "Failed to edit account.";
-
-                return View(nameof(Index), accountVM);
-            }
+            return StatusCode(409, "Account identity and role changes are disabled in the demo admin console.");
         }
 
         [HttpPost]
-        public async Task<IActionResult> Delete(string id)
-        {
-            var status = false;
-            var message = "Not yet implemented!";
-            try
-            {
-                var account = await _userManager.FindByIdAsync(id);
-                if (account == null)
-                {
-                    message = "Account not found!";
-                    return Json(new { status, message });
-                }
-
-                var result = await _userManager.DeleteAsync(account);
-                if (result.Succeeded)
-                {
-                    status = true;
-                    message = "Account deleted successfully.";
-                }
-                else
-                {
-                    message = "Error deleting account.";
-                }
-            }
-            catch (Exception ex)
-            {
-                message = "Execution error: " + ex.Message;
-            }
-            return Json(new { status, message });
-        }
+        public IActionResult Delete(string id) => Conflict(new { status = false, message = "Permanent account deletion is disabled in the demo console." });
 
         public IActionResult ReloadAccountList()
         {

@@ -79,7 +79,10 @@ builder.Services.Configure<IdentityOptions>(options =>
     options.User.RequireUniqueEmail = false; // không được sử dụng email làm tên đăng nhập
 });
 
-builder.Services.AddHostedService<StoryDeletionService>();
+// Phase 12: Disable automatic story deletion
+// to preserve restored demonstration data.
+
+// builder.Services.AddHostedService<StoryDeletionService>();
 
 builder.Services.AddLogging(config =>
 {
@@ -101,10 +104,34 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<NotificationService>();
 var app = builder.Build();
 
+// =========================================
+// PHASE 12 - STANDALONE REPORT SEEDING
+// =========================================
+
+if (args.Contains("--seed-reports"))
+{
+    if (args.Contains("--seed-demo") ||
+        args.Contains("--seed-notifications"))
+    {
+        throw new InvalidOperationException(
+            "Use only one seeding command at a time.");
+    }
+
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Report seeding is only allowed " +
+            "in the Development environment.");
+    }
+
+    await DemoDataSeeder.SeedReportsAsync(
+        app.Services);
+
+    return;
+}
 // =============================================
 // Standalone Notification Seeder
 // =============================================
-
 if (args.Contains("--seed-notifications"))
 {
     if (args.Contains("--seed-demo"))

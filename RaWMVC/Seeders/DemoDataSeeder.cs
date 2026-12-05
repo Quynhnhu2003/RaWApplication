@@ -275,6 +275,9 @@ public static class DemoDataSeeder
             options);
 
         Console.WriteLine("==============================");
+        Console.WriteLine("===== Step 15: Report Seeding =====");
+        await ReportSeeder.SeedAsync(dbContext, userManager, options);
+
         Console.WriteLine("DEMO SEEDING COMPLETED");
         Console.WriteLine("==============================");
     }
@@ -329,6 +332,58 @@ public static class DemoDataSeeder
 
         Console.WriteLine(
             "Standalone notification seeding completed.");
+    }
+
+    public static async Task SeedReportsAsync(
+    IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+
+        var environment = scope.ServiceProvider
+            .GetRequiredService<IWebHostEnvironment>();
+
+        if (!environment.IsDevelopment())
+        {
+            throw new InvalidOperationException(
+                "Report seeding is only allowed " +
+                "in the Development environment.");
+        }
+
+        var dbContext = scope.ServiceProvider
+            .GetRequiredService<RaWDbContext>();
+
+        var identityContext = scope.ServiceProvider
+            .GetRequiredService<RaWIdentityContext>();
+
+        var userManager = scope.ServiceProvider
+            .GetRequiredService<UserManager<RaWMVCUser>>();
+
+        ValidateDatabase(
+            dbContext,
+            "RaWDbContextDemo");
+
+        ValidateDatabase(
+            identityContext,
+            "RaWIdentityContext");
+
+        var options = new SeedOptions();
+
+        Console.WriteLine(
+            "========================================");
+
+        Console.WriteLine(
+            "RaW Standalone Report Seeder");
+
+        Console.WriteLine(
+            "========================================");
+
+        await ReportSeeder.SeedAsync(
+            dbContext,
+            userManager,
+            options);
+
+        Console.WriteLine(
+            "Standalone report seeding completed.");
     }
 
     private static void ValidateDatabase(

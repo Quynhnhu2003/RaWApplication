@@ -1,8 +1,6 @@
-﻿using Azure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using RaWMVC.Areas.Identity.Data;
 using RaWMVC.Data.Entities;
 using RaWMVC.ViewComponents;
@@ -11,6 +9,8 @@ using RaWMVC.ViewModels;
 namespace RaWMVC.Controllers
 {
     [Authorize(Roles = "Admintrator")]
+    [AutoValidateAntiforgeryToken]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public class RoleController : Controller
     {
         private readonly RoleManager<RaWMVCRole> _roleManager;
@@ -19,106 +19,44 @@ namespace RaWMVC.Controllers
         {
             _roleManager = roleManager;
         }
-        public IActionResult Index()
-        {
-            return View();
-        }
+        [HttpGet]
+        public IActionResult Index() => View();
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(RoleViewModel roleVM)
-        {
-            if (ModelState.IsValid)
-            {
-                var newRole = new RaWMVCRole
-                {
-                    Name = roleVM.Name,
-                    NormalizedName = roleVM.Name.ToUpper(),
-                    Description = roleVM.Description,
-                };
-
-                var result = await _roleManager.CreateAsync(newRole);
-                if (result.Succeeded)
-                {
-                    return RedirectToAction("Index");
-                }
-
-                // Add errors if creation failed
-                foreach (var error in result.Errors)
-                {
-                    ModelState.AddModelError(string.Empty, error.Description);
-                }
-            }
-
-            return View(nameof(Index), roleVM);
-        }
-
-        // GET: Edit a role (fetch data by role id)
+        [HttpGet]
         public async Task<IActionResult> Edit(string id)
         {
-            //var role = await _roleManager.FindByIdAsync(id);
-            var role = await _roleManager.Roles.Where(r => r.Id == id).SingleOrDefaultAsync();
-			if (role == null) return BadRequest();
-
-            var model = new RoleViewModel
+            if (string.IsNullOrWhiteSpace(id)) return BadRequest();
+            var role = await _roleManager.FindByIdAsync(id);
+            if (role == null) return NotFound();
+            return View(nameof(Index), new RoleViewModel
             {
                 Id = role.Id,
                 Name = role.Name,
-                Description = role.Description,
-            };
-
-            return View(nameof(Index), model);
+                Description = role.Description
+            });
         }
 
-        // POST: Edit a role (submit changes)
+        // Demo administration is read-only for identity roles.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(RoleViewModel roleVM)
-        {
-            try
-            {
-                var role = await _roleManager.FindByIdAsync(roleVM.Id);
-                if (role == null) return BadRequest();
+        public IActionResult Create(RoleViewModel roleVM) => ReadOnly();
 
-                role.Name = roleVM.Name;
-                role.NormalizedName = roleVM.Name?.ToUpper();
-                role.Description = roleVM.Description;
-
-                await _roleManager.UpdateAsync(role);
-
-                TempData["Message"] = "Edited role successfully.";
-
-                return RedirectToAction(nameof(Index));
-            }
-            catch (Exception ex)
-            {
-                TempData["Message"] = "Failed to edit role";
-
-                return View(nameof(Index), roleVM);
-            }
-        }
         [HttpPost]
-        public async Task<ActionResult> Delete(string id)
+        [ValidateAntiForgeryToken]
+        public IActionResult Edit(RoleViewModel roleVM) => ReadOnly();
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Delete(string id) => ReadOnly();
+
+        [HttpGet]
+        public IActionResult ReloadRoleList() => ViewComponent(nameof(RoleList));
+
+        private IActionResult ReadOnly() => Conflict(new
         {
-            var status = false;
-            var message = "Not yet implemented!!!";
-            try
-            {
-                //=== Predicate/delgate ===//
-                var role = await _roleManager.FindByIdAsync(id);
-                //=== Remove Role ====//
-                var result = await _roleManager.DeleteAsync(role);
-                status = true;
-            }
-            catch
-            {
-                message = "Execution error!!!";
-            }
-            return Json(new { status, message });
-        }
-        public IActionResult ReloadRoleList()
-        {
-            return ViewComponent(nameof(RoleList));
-        }
+            status = false,
+            success = false,
+            message = "Role management is read-only in this demo."
+        });
     }
 }

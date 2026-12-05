@@ -1,0 +1,9 @@
+@{ var section = ViewContext.RouteData.Values["controller"]?.ToString(); var action = ViewContext.RouteData.Values["action"]?.ToString(); }
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>@ViewData["Title"] — RaW Studio</title><link rel="stylesheet" href="@Url.Content("~/assets/css/admin-studio.css")"/></head>
+<body class="raw-admin"><a class="ra-skip" href="#ra-main">Skip to content</a><aside id="ra-sidebar" class="ra-sidebar" aria-label="Administration navigation"><a class="ra-brand" href="@Url.Action("Index","Admin")">RaW <small>STUDIO</small></a><p class="ra-nav-label">WORKSPACE</p><nav>
+@foreach(var item in new[] { ("Overview","Admin","Index","◫"), ("Users","User","Index","◎"), ("Stories","Admin","Stories","▤"), ("Reports","Report","ManageReports","⚑"), ("Genres","Genre","Index","◇"), ("Tags","Tag","Index","#"), ("Statuses","Status","Index","≡") }) {
+ var active = section == item.Item2 && action == item.Item3;
+ <a class="@(active ? "ra-active" : "")" aria-current="@(active ? "page" : null)" href="@Url.Action(item.Item3,item.Item2,new {area=""})"><span aria-hidden="true">@item.Item4</span>@item.Item1</a>
+}
+</nav><a class="ra-back" href="@Url.Action("Index","Home",new {area=""})">← Back to RaW</a></aside><div class="ra-shell"><header class="ra-header"><button type="button" id="ra-menu" aria-controls="ra-sidebar" aria-expanded="false">☰ Menu</button><span>Administration / @ViewData["Title"]</span><span class="ra-account">@User.Identity?.Name <small>Administrator</small></span></header><main id="ra-main" class="ra-main">@RenderBody()</main><footer class="ra-footer">RaW Studio · Literary administration</footer></div><script src="@Url.Content("~/assets/js/admin-studio.js")" defer></script>@await RenderSectionAsync("Scripts",required:false)</body></html>

@@ -1,0 +1,1 @@
+document.addEventListener('submit', e=>{const form=e.target;if(!(form instanceof HTMLFormElement))return;const message=e.submitter?.dataset.confirm||form.dataset.confirm;if(message&&!window.confirm(message))e.preventDefault();});
