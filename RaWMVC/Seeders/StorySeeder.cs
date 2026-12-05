@@ -24,11 +24,19 @@ public static class StorySeeder
             .AsNoTracking()
             .ToListAsync();
 
-        // Prevent duplicate seeding.
-        if (existingStories.Count == options.StoryCount)
+
+        // Prevent duplicate seeding and preserve
+        // stories created during normal application usage.
+        if (existingStories.Count >= options.StoryCount)
         {
             Console.WriteLine(
-                "Story target already reached. Skipping.");
+                $"Existing stories: {existingStories.Count}");
+
+            Console.WriteLine(
+                $"Target stories: {options.StoryCount}");
+
+            Console.WriteLine(
+                "Story target already reached or exceeded. Skipping.");
 
             return;
         }

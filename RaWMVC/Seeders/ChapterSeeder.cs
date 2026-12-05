@@ -23,15 +23,23 @@ public static class ChapterSeeder
             var existingChapterCount =
                 await context.Chapters.CountAsync();
 
-            // Prevent duplicate seeding.
-            if (existingChapterCount == options.ChapterCount)
-            {
-                Console.WriteLine(
-                    "Chapter target already reached. Skipping.");
 
-                await transaction.CommitAsync();
-                return;
-            }
+        // Prevent duplicate seeding and preserve
+        // chapters created during normal application usage.
+        if (existingChapterCount >= options.ChapterCount)
+        {
+            Console.WriteLine(
+                $"Existing chapters: {existingChapterCount}");
+
+            Console.WriteLine(
+                $"Target chapters: {options.ChapterCount}");
+
+            Console.WriteLine(
+                "Chapter target already reached or exceeded. Skipping.");
+
+            await transaction.CommitAsync();
+            return;
+        }
 
             // Protect existing chapter data.
             if (existingChapterCount != 0)
