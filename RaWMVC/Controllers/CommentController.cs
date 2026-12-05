@@ -165,12 +165,12 @@ namespace RaWMVC.Controllers
                 });
             }
 
-            if (content.Length > 1000)
+            if (content.Length > 300)
             {
                 return BadRequest(new
                 {
                     success = false,
-                    message = "Comment cannot exceed 1000 characters."
+                    message = "Comment cannot exceed 300 characters."
                 });
             }
 

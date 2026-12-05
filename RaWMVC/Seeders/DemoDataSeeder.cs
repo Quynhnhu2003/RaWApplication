@@ -214,6 +214,15 @@ public static class DemoDataSeeder
             dbContext,
             userManager,
             options);
+            
+        // Step 9: Chapter comments
+        Console.WriteLine(
+            "Step 9: Seeding chapter comments...");
+
+        await ChapterCommentSeeder.SeedAsync(
+            dbContext,
+            userManager,
+            options);
 
         Console.WriteLine("==============================");
         Console.WriteLine("DEMO SEEDING COMPLETED");
