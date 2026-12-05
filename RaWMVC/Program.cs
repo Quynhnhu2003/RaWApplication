@@ -2,9 +2,25 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RaWMVC.Areas.Identity.Data;
+using RaWMVC.Seeders;
 
+// var builder = WebApplication.CreateBuilder(args);
+// var connectionString = builder.Configuration.GetConnectionString("RaWMVCContextConnection") ?? 
+//     throw new InvalidOperationException("Connection string 'RaWMVCContextConnection' not found.");
+
+//** Thay đổi code để chạy demo **//
 var builder = WebApplication.CreateBuilder(args);
-var connectionString = builder.Configuration.GetConnectionString("RaWMVCContextConnection") ?? throw new InvalidOperationException("Connection string 'RaWMVCContextConnection' not found.");
+
+var rawConnectionString =
+    builder.Configuration.GetConnectionString("RaWDbConnection")
+    ?? throw new InvalidOperationException(
+        "Connection string 'RaWDbConnection' not found.");
+
+var identityConnectionString =
+    builder.Configuration.GetConnectionString("RaWIdentityConnection")
+    ?? throw new InvalidOperationException(
+        "Connection string 'RaWIdentityConnection' not found.");
+ //** Kết thúc thay đổi ở đây ** //
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -21,8 +37,18 @@ builder.Services.AddSession(options =>
 });
 
 // AddContext
-builder.Services.AddDbContext<RaWDbContext>();
-builder.Services.AddDbContext<RaWIdentityContext>();
+// builder.Services.AddDbContext<RaWDbContext>();
+// builder.Services.AddDbContext<RaWIdentityContext>();
+
+// ** AddContext để thay đổi code demo ** //
+builder.Services.AddDbContext<RaWDbContext>(options =>
+    options.UseSqlServer(rawConnectionString));
+
+builder.Services.AddDbContext<RaWIdentityContext>(options =>
+    options.UseSqlServer(identityConnectionString));
+
+//** Kết thúc thay đổi ở đây ** //
+
 
 builder.Services.AddDefaultIdentity<RaWMVCUser>(options => options.SignIn.RequireConfirmedAccount = true)
     //.AddDefaultTokenProviders()
@@ -73,6 +99,21 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 
 var app = builder.Build();
+
+// ===== DEMO DATA SEEDER =====
+if (args.Contains("--seed-demo"))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Demo seeding is only allowed in Development.");
+    }
+
+    await DemoDataSeeder.SeedAsync(app.Services);
+
+    return;
+}
+// ===== END DEMO DATA SEEDER =====
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

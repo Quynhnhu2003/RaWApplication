@@ -1,0 +1,161 @@
+
+.raw-toast-container {
+    position: fixed;
+    top: 90px;
+    right: 24px;
+    z-index: 1100;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 380px;
+    max-width: calc(100vw - 32px);
+    pointer-events: none;
+}
+
+.raw-toast {
+    --toast-color: #16a34a;
+    --toast-bg: #dcfce7;
+
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.10);
+    overflow: hidden;
+    pointer-events: auto;
+
+    font-family: system-ui, -apple-system,
+                 BlinkMacSystemFont, sans-serif;
+
+    animation: rawToastIn 0.3s ease-out;
+}
+
+.raw-toast.error {
+    --toast-color: #dc2626;
+    --toast-bg: #fee2e2;
+}
+
+.raw-toast.warning {
+    --toast-color: #d97706;
+    --toast-bg: #fef3c7;
+}
+
+.raw-toast.info {
+    --toast-color: #2563eb;
+    --toast-bg: #dbeafe;
+}
+
+.raw-toast-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--toast-bg);
+    color: var(--toast-color);
+    font-size: 19px;
+}
+
+.raw-toast-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.raw-toast-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: 4px;
+}
+
+.raw-toast-message {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #6b7280;
+    overflow-wrap: anywhere;
+}
+
+.raw-toast-close {
+    border: none;
+    background: transparent;
+    color: #9ca3af;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0 4px;
+}
+
+.raw-toast-close:hover {
+    color: #111827;
+}
+
+.raw-toast-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--toast-color);
+    transform-origin: left;
+    animation: rawToastProgress
+               var(--toast-duration, 4000ms) linear forwards;
+}
+
+.raw-toast.removing {
+    animation: rawToastOut 0.25s ease-in forwards;
+}
+
+@keyframes rawToastIn {
+    from {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes rawToastOut {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+}
+
+@keyframes rawToastProgress {
+    from {
+        transform: scaleX(1);
+    }
+
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@media (max-width: 576px) {
+    .raw-toast-container {
+        top: 75px;
+        right: 16px;
+        left: 16px;
+        width: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .raw-toast,
+    .raw-toast.removing {
+        animation: none;
+    }
+}

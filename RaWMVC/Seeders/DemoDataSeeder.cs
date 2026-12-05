@@ -1,0 +1,206 @@
+
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using RaWMVC.Areas.Identity.Data;
+using RaWMVC.Data;
+using System.Security.Cryptography;
+
+namespace RaWMVC.Seeders;
+
+public static class DemoDataSeeder
+{
+    public static async Task SeedAsync(
+        IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+
+        var roleManager = scope.ServiceProvider
+            .GetRequiredService<RoleManager<RaWMVCRole>>();
+
+        var userManager = scope.ServiceProvider
+            .GetRequiredService<UserManager<RaWMVCUser>>();
+
+        var dbContext = scope.ServiceProvider
+            .GetRequiredService<RaWDbContext>();
+
+        var identityContext = scope.ServiceProvider
+            .GetRequiredService<RaWIdentityContext>();
+
+        var configuration = scope.ServiceProvider
+            .GetRequiredService<IConfiguration>();
+
+        ValidateDatabase(dbContext, "RaWDbContextDemo");
+
+        ValidateDatabase(
+            identityContext,
+            "RaWIdentityContext");
+
+        var options = new SeedOptions();
+
+        var demoPassword = configuration["DemoSeed:Password"];
+
+        if (string.IsNullOrWhiteSpace(demoPassword))
+        {
+            throw new InvalidOperationException(
+                "DemoSeed:Password has not been configured.");
+        }
+
+        var profiles = UserProfileFactory.Generate(options);
+
+        var expectedUsernames = profiles
+            .Select(p => p.Profile.UserName!)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var existingUsernames = await userManager.Users
+            .Select(u => u.UserName)
+            .ToListAsync();
+
+        if (existingUsernames.Any(u =>
+            u == null || !expectedUsernames.Contains(u)))
+        {
+            throw new InvalidOperationException(
+                "Unexpected accounts found. Seeding aborted.");
+        }
+
+        Console.WriteLine("==============================");
+        Console.WriteLine("RaW Demo Data Seeder");
+        Console.WriteLine("==============================");
+
+        // Step 1: Roles
+
+        Console.WriteLine("Step 1: Seeding roles...");
+
+        await RoleSeeder.SeedAsync(roleManager);
+
+        // Step 2: Users
+
+        Console.WriteLine("Step 2: Seeding users...");
+
+        var demoAccounts = new HashSet<string>(
+            StringComparer.OrdinalIgnoreCase)
+        {
+            "RaWOfficial",
+            "AlexMorgan",
+            "LunaWrites",
+            "EthanInk",
+            "VelvetQuill",
+            "MidnightQuill",
+            "PaperAndInk",
+            "TheQuietPen",
+            "BookishMia",
+            "RainyPages",
+            "OliverReads",
+            "SilentReader"
+        };
+
+        int processed = 0;
+
+        foreach (var item in profiles)
+        {
+            var password = demoAccounts.Contains(
+                item.Profile.UserName!)
+                ? demoPassword
+                : "Aa1!" + Convert.ToHexString(
+                    RandomNumberGenerator.GetBytes(24));
+
+            await UserSeeder.CreateUserAsync(
+                userManager,
+                dbContext,
+                item.Profile,
+                password,
+                item.Role);
+
+            processed++;
+
+            Console.WriteLine(
+                $"Progress: {processed}/{options.UserCount}");
+        }
+
+        // Step 3: Verify
+
+        var totalUsers = await userManager.Users.CountAsync();
+
+        var admins = await userManager.GetUsersInRoleAsync(
+            RoleSeeder.AdminRole);
+
+        var authors = await userManager.GetUsersInRoleAsync(
+            RoleSeeder.AuthorRole);
+
+        var readers = 0;
+
+        foreach (var user in await userManager.Users.ToListAsync())
+        {
+            var roles = await userManager.GetRolesAsync(user);
+
+            if (roles.Count == 0)
+                readers++;
+        }
+
+        var readingLists = await dbContext.ReadingLists
+            .CountAsync();
+
+        var libraries = await dbContext.Libraries
+            .CountAsync(l => l.StoryId == null);
+
+        Console.WriteLine("==============================");
+        Console.WriteLine("USER SEEDING SUMMARY");
+        Console.WriteLine("==============================");
+
+        Console.WriteLine($"Total users: {totalUsers}");
+        Console.WriteLine($"Administrators: {admins.Count}");
+        Console.WriteLine($"Authors: {authors.Count}");
+        Console.WriteLine($"Readers: {readers}");
+        Console.WriteLine($"Reading lists: {readingLists}");
+        Console.WriteLine($"Default libraries: {libraries}");
+
+        if (totalUsers != options.UserCount ||
+            admins.Count != options.AdminCount ||
+            authors.Count != options.AuthorCount ||
+            readers != options.ReaderCount ||
+            readingLists != options.UserCount ||
+            libraries != options.UserCount)
+        {
+            throw new InvalidOperationException(
+                "Seeded data does not match expected counts.");
+        }
+
+        Console.WriteLine("User seeding completed successfully.");
+        Console.WriteLine("Step 4: Seeding categories...");
+
+        await CategorySeeder.SeedAsync(
+            dbContext,
+            options);
+
+            // Step 5: Stories
+        Console.WriteLine("Step 5: Seeding stories...");
+
+        var environment = scope.ServiceProvider
+            .GetRequiredService<IWebHostEnvironment>();
+
+        await StorySeeder.SeedAsync(
+            dbContext,
+            userManager,
+            environment,
+            options);
+
+        Console.WriteLine("==============================");
+        Console.WriteLine("DEMO SEEDING COMPLETED");
+        Console.WriteLine("==============================");
+    }
+
+    private static void ValidateDatabase(
+        DbContext context,
+        string expectedDatabase)
+    {
+        var connection = new SqlConnectionStringBuilder(
+            context.Database.GetConnectionString());
+
+        if (connection.InitialCatalog != expectedDatabase ||
+            connection.DataSource != "127.0.0.1,1433")
+        {
+            throw new InvalidOperationException(
+                "Unexpected database. Demo seeding aborted.");
+        }
+    }
+}

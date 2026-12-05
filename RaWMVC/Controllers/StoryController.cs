@@ -51,6 +51,16 @@ namespace RaWMVC.Controllers
         }
 
         [Authorize(Roles = "Author")]
+        [HttpGet]
+        public async Task<IActionResult> Create()
+        {
+            await PopulateViewBagsAsync();
+
+            return PartialView("Create");
+        }
+
+
+        [Authorize(Roles = "Author")]
         [HttpPost]
         public async Task<IActionResult> Create(StoryViewModel storyVM)
         {
@@ -111,14 +121,39 @@ namespace RaWMVC.Controllers
         [Authorize(Roles = "Author")]
         //=============== Edit ===============//
         //GET: StoryController/Edit/27
+        [Authorize(Roles = "Author")]
+        [HttpGet]
         public async Task<IActionResult> Edit(Guid idStory)
         {
+            Console.WriteLine("========== EDIT STORY DEBUG ==========");
+
+            Console.WriteLine($"Authenticated: {User.Identity?.IsAuthenticated}");
+            Console.WriteLine($"Username: {User.Identity?.Name}");
+            Console.WriteLine($"Is Author: {User.IsInRole("Author")}");
+            Console.WriteLine($"User ID: {_userManager.GetUserId(User)}");
+
+            var user = await _userManager.GetUserAsync(User);
+
+            Console.WriteLine($"User found: {user != null}");
+
+            if (user == null)
+            {
+                Console.WriteLine("ERROR: User not found.");
+
+                return Unauthorized();
+            }
+
+Console.WriteLine("======================================");
+
             var story = await _context.Stories
                 .Include(s => s.Chapters)
-                .Where(s => s.StoryId.Equals(idStory))
-                .SingleOrDefaultAsync();
+                .Include(s => s.Medium)
+                .SingleOrDefaultAsync(s =>
+                    s.StoryId == idStory &&
+                    s.UserId == user.Id);
 
-            if (story == null) return BadRequest();
+            if (story == null)
+                return NotFound();
 
             var storyVM = new StoryViewModel
             {
@@ -128,58 +163,121 @@ namespace RaWMVC.Controllers
                 TagId = story.TagId,
                 GenreId = story.GenreId,
                 StatusId = story.StatusId,
+                Medium = story.Medium
             };
 
             await PopulateViewBagsAsync();
 
-            return PartialView(nameof(Edit), storyVM);
+            return PartialView("Edit", storyVM);
         }
 
-        [Authorize(Roles = "Author")]
         //POST: StoryController/Edit/12
+        [Authorize(Roles = "Author")]
         [HttpPost]
         public async Task<IActionResult> Edit(StoryViewModel storyVM)
         {
             try
             {
-                var story = await _context.Stories.FindAsync(storyVM.StoryId);
+                var user = await _userManager.GetUserAsync(User);
 
-                if(story == null) return BadRequest();
+                if (user == null)
+                    return Unauthorized();
 
-                var fileImage = await SaveMedia(storyVM.CoverImage);
+                var story = await _context.Stories
+                    .SingleOrDefaultAsync(s =>
+                        s.StoryId == storyVM.StoryId &&
+                        s.UserId == user.Id);
 
-                if (fileImage == null)
+                if (story == null)
+                    return NotFound();
+
+                if (string.IsNullOrWhiteSpace(storyVM.StoryTitle) ||
+                    storyVM.StoryTitle.Trim().Length > 200)
                 {
-                    await PopulateViewBagsAsync();
-
-                    return Json(new { success = false, messageFail = "You must add a file cover image." });
+                    return Json(new
+                    {
+                        success = false,
+                        messageFail = "Please enter a valid story title."
+                    });
                 }
 
-                story.StoryTitle = storyVM.StoryTitle;
-                story.StoryDescription = storyVM.StoryDescription;
+                if (string.IsNullOrWhiteSpace(storyVM.StoryDescription) ||
+                    storyVM.StoryDescription.Trim().Length > 5000)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        messageFail = "Please enter a valid description."
+                    });
+                }
+
+                var validGenre = await _context.Genres
+                    .AnyAsync(g => g.GenreId == storyVM.GenreId);
+
+                var validTag = await _context.Tags
+                    .AnyAsync(t => t.TagId == storyVM.TagId);
+
+                var validStatus = await _context.Status
+                    .AnyAsync(s => s.StatusId == storyVM.StatusId);
+
+                if (!validGenre || !validTag || !validStatus)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        messageFail = "Invalid category, tag or status."
+                    });
+                }
+
+                // Chỉ lưu ảnh khi người dùng chọn ảnh mới.
+                if (storyVM.CoverImage != null &&
+                    storyVM.CoverImage.Length > 0)
+                {
+                    var fileImage = await SaveMedia(
+                        storyVM.CoverImage);
+
+                    if (fileImage == null)
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            messageFail = "Unable to save the cover image."
+                        });
+                    }
+
+                    story.MediumId = fileImage.Id;
+                }
+
+                // Nếu không chọn ảnh mới,
+                // MediumId hiện tại được giữ nguyên.
+
+                story.StoryTitle = storyVM.StoryTitle.Trim();
+                story.StoryDescription = storyVM.StoryDescription.Trim();
                 story.GenreId = storyVM.GenreId;
                 story.TagId = storyVM.TagId;
                 story.StatusId = storyVM.StatusId;
-                //story.MediumId = fileImage.Id;
 
-                if (fileImage != null)
-                {
-                    story.MediumId = fileImage.Id;
-                }
-                _context.Update(story);
                 await _context.SaveChangesAsync();
 
-                TempData["MessageSuccess"] = "Story edited successfully";
+                TempData["MessageSuccess"] =
+                    "Your story has been updated successfully.";
 
-                return PartialView("Edit", storyVM);
+                return Json(new
+                {
+                    success = true,
+                    messageSuccess = "Story edited successfully."
+                });
             }
-            catch
+            catch (Exception ex)
             {
-                TempData["MessageFail"] = "Failed to edited story";
+                Console.WriteLine(ex);
 
-                return PartialView("Edit", storyVM);
+                return Json(new
+                {
+                    success = false,
+                    messageFail = "Failed to edit story."
+                });
             }
-
         }
 
         [Authorize(Roles = "Author")]
@@ -434,7 +532,7 @@ namespace RaWMVC.Controllers
                         }
                     }
                     fileName = arrayExtension[0];
-                    fileExtension = arrayExtension[arrayExtension.Length - 1];
+                    fileExtension = arrayExtension[arrayExtension.Length - 1].ToLowerInvariant();
                     //=== Check if the file is valid ===//
                     if (!Constants.Valid_Extenstion.Contains(fileExtension))
                     {

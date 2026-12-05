@@ -10,7 +10,7 @@ using RaWMVC.Data.Entities;
 
 namespace RaWMVC.Controllers
 {
-    //[Authorize(Roles = "Admintrator")]
+    [Authorize(Roles = "Admintrator")]
     public class UserController : Controller
     {
         private readonly RaWDbContext _context;

@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="~/assets/css/main1.css" />
     <link rel="stylesheet" href="~/assets/css/tablet.css" />
     <link rel="stylesheet" href="~/assets/css/mobile.css" />
+    <link rel="stylesheet" href="~/css/toast.css" asp-append-version="true" />
     <!-- Boostrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
           rel="stylesheet"
@@ -254,6 +255,9 @@
     <script src="~/assets/js/main.js"></script>
     <script src="~/assets/js/main1.js"></script>
     <script src="~/assets/js/search.js"></script>
+    @await Html.PartialAsync("_Toast")
+    <script src="~/js/toast.js"
+        asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
     <script>
         //=== Code javascript ===//

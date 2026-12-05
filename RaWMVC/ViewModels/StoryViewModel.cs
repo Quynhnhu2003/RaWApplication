@@ -13,7 +13,7 @@ namespace RaWMVC.ViewModels
         public string StoryTitle { get; set; }
         //[MaxLength(500, ErrorMessage = "Only allowed to contain 500 characters!!!")]
         public string? StoryDescription { get; set; }
-        public IFormFile CoverImage { get; set; }
+        public IFormFile? CoverImage { get; set; }
         public DateTime PublishDate { get; set; }
         public Guid TagId { get; set; }
         public string TagName { get; set; }

@@ -1,8 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RaWMVC.Commons;
 using RaWMVC.Data;
-using RaWMVC.Data.Entities;
 using RaWMVC.ViewModels;
 
 namespace RaWMVC.ViewComponents
@@ -10,45 +10,46 @@ namespace RaWMVC.ViewComponents
     public class GenreList : ViewComponent
     {
         private readonly RaWDbContext _context;
+
         public GenreList(RaWDbContext context)
         {
             _context = context;
         }
-        public async Task<IViewComponentResult> InvokeAsync(int currentPage = 1)
+
+        public async Task<IViewComponentResult> InvokeAsync(
+            int currentPage = 1)
         {
-			//để lấy dữ liệu ra từ Be đến Fe thì dùng ViewBag
-			ViewBag.CurrentPage = currentPage;
+            var take = Math.Max(1, Constants.TAKE);
 
-			var take = Constants.TAKE;
-			var skip = (currentPage - 1) * take;
+            var totalItems = await _context.Genres.CountAsync();
 
-			var genreList = await _context.Genres
-				 .ToListAsync();
+            var maxPage = Math.Max(
+                1,
+                (int)Math.Ceiling((double)totalItems / take));
 
-			if (genreList != null && genreList.Count > 0)
-			{
-				var tempNumber = genreList.Count / take;
-				ViewBag.MaxPage = (genreList.Count % take == 0) ? tempNumber : tempNumber + 1;
-			};
+            currentPage = Math.Clamp(currentPage, 1, maxPage);
 
-			var item = genreList
-				.OrderBy(m => m.Position)
-				.Select(m => new GenreViewModel
-				{
-					GenreId = m.GenreId,
-					GenreName = m.GenreName,
-					GenreDescription = m.GenreDescription,
-					Position = m.Position,
-				})
-				.Skip(skip) //hàm Skip của Linq dùng để tính phần tử bỏ qua
-				.Take(take) // hàm Take của Linq dùng để tính số phần tử cần lấy cho mỗi trang
-				.ToList();
+            ViewBag.CurrentPage = currentPage;
+            ViewBag.MaxPage = maxPage;
 
-			return View(item);
-		}
-        private Task<List<Genre>> GetItemAsync()
-        {
-            return _context.Genres.ToListAsync();
+            var skip = (currentPage - 1) * take;
+
+            var items = await _context.Genres
+                .AsNoTracking()
+                .OrderBy(g => g.Position)
+                .ThenBy(g => g.GenreId)
+                .Skip(skip)
+                .Take(take)
+                .Select(g => new GenreViewModel
+                {
+                    GenreId = g.GenreId,
+                    GenreName = g.GenreName,
+                    GenreDescription = g.GenreDescription,
+                    Position = g.Position
+                })
+                .ToListAsync();
+
+            return View(items);
         }
     }
 }

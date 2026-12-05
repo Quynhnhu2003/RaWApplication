@@ -1,0 +1,27 @@
+
+<div id="rawToastContainer"
+     class="raw-toast-container"
+     aria-live="polite"
+     aria-atomic="false">
+
+    @if (TempData["MessageSuccess"] is string successMessage)
+    {
+        <div class="raw-toast-pending"
+             data-type="success"
+             data-title="Success"
+             data-message="@successMessage"
+             hidden>
+        </div>
+    }
+
+    @if (TempData["MessageFail"] is string errorMessage)
+    {
+        <div class="raw-toast-pending"
+             data-type="error"
+             data-title="Something went wrong"
+             data-message="@errorMessage"
+             hidden>
+        </div>
+    }
+
+</div>

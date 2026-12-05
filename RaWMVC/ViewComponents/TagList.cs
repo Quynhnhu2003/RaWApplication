@@ -1,8 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RaWMVC.Commons;
 using RaWMVC.Data;
-using RaWMVC.Data.Entities;
 using RaWMVC.ViewModels;
 
 namespace RaWMVC.ViewComponents
@@ -10,47 +10,46 @@ namespace RaWMVC.ViewComponents
     public class TagList : ViewComponent
     {
         private readonly RaWDbContext _context;
+
         public TagList(RaWDbContext context)
         {
             _context = context;
         }
 
-        public async Task<IViewComponentResult> InvokeAsync(int currentPage = 1)
+        public async Task<IViewComponentResult> InvokeAsync(
+            int currentPage = 1)
         {
-			//để lấy dữ liệu ra từ Be đến Fe thì dùng ViewBag
-			ViewBag.CurrentPage = currentPage;
+            var take = Math.Max(1, Constants.TAKE);
 
-			var take = Constants.TAKE;
-			var skip = (currentPage - 1) * take;
+            var totalItems = await _context.Tags.CountAsync();
 
-			var musicList = await _context.Tags
-				 .ToListAsync();
+            var maxPage = Math.Max(
+                1,
+                (int)Math.Ceiling((double)totalItems / take));
 
-			if (musicList != null && musicList.Count > 0)
-			{
-				var tempNumber = musicList.Count / take;
-				ViewBag.MaxPage = (musicList.Count % take == 0) ? tempNumber : tempNumber + 1;
-			};
+            currentPage = Math.Clamp(currentPage, 1, maxPage);
 
-			var item = musicList
-				.OrderBy(m => m.Position)
-				.Select(m => new TagViewModel
-				{
-					TagId = m.TagId,
-					TagName = m.TagName,
-					TagDescription = m.TagDescription,
-					Position = m.Position,
-				})
-				.Skip(skip) //hàm Skip của Linq dùng để tính phần tử bỏ qua
-				.Take(take) // hàm Take của Linq dùng để tính số phần tử cần lấy cho mỗi trang
-				.ToList();
+            ViewBag.CurrentPage = currentPage;
+            ViewBag.MaxPage = maxPage;
 
-			return View(item);
-		}
+            var skip = (currentPage - 1) * take;
 
-        private Task<List<Tag>> GetItemAsync()
-        {
-            return _context.Tags.ToListAsync();
+            var items = await _context.Tags
+                .AsNoTracking()
+                .OrderBy(t => t.Position)
+                .ThenBy(t => t.TagId)
+                .Skip(skip)
+                .Take(take)
+                .Select(t => new TagViewModel
+                {
+                    TagId = t.TagId,
+                    TagName = t.TagName,
+                    TagDescription = t.TagDescription,
+                    Position = t.Position
+                })
+                .ToListAsync();
+
+            return View(items);
         }
     }
 }

@@ -9,91 +9,193 @@ namespace RaWMVC.Data.Migrations
     public partial class Add_Table_ReadingList : Migration
     {
         /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
+        // protected override void Up(MigrationBuilder migrationBuilder)
+        // {
+        //     //migrationBuilder.DropForeignKey(
+        //     //    name: "FK_Stories_ReadingLists_ReadingListsId",
+        //     //    table: "Stories");
+
+        //     //migrationBuilder.DropTable(
+        //     //    name: "Follows");
+
+        //     //migrationBuilder.DropTable(
+        //     //    name: "ReadingLists");
+
+        //     //migrationBuilder.DropTable(
+        //     //    name: "RaWMVCUser");
+
+        //     //migrationBuilder.DropIndex(
+        //     //    name: "IX_Stories_ReadingListsId",
+        //     //    table: "Stories");
+
+        //     //migrationBuilder.DropColumn(
+        //     //    name: "ReadingListsId",
+        //     //    table: "Stories");
+
+        //     //migrationBuilder.AddColumn<int>(
+        //     //    name: "ReadCount",
+        //     //    table: "Chapters",
+        //     //    type: "int",
+        //     //    nullable: false,
+        //     //    defaultValue: 0);
+
+        //     //migrationBuilder.CreateTable(
+        //     //    name: "ChapterReadCounts",
+        //     //    columns: table => new
+        //     //    {
+        //     //        ChapterReadId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+        //     //        ChapterId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+        //     //        UserId = table.Column<string>(type: "nvarchar(max)", nullable: false),
+        //     //        ReadDate = table.Column<DateTime>(type: "datetime2", nullable: false)
+        //     //    },
+        //     //    constraints: table =>
+        //     //    {
+        //     //        table.PrimaryKey("PK_ChapterReadCounts", x => x.ChapterReadId);
+        //     //    });
+
+        //     migrationBuilder.CreateTable(
+        //         name: "ReadingList",
+        //         columns: table => new
+        //         {
+        //             ReadingListsId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+        //             UserId = table.Column<string>(type: "nvarchar(max)", nullable: false)
+        //         },
+        //         constraints: table =>
+        //         {
+        //             table.PrimaryKey("PK_ReadingList", x => x.ReadingListsId);
+        //         });
+
+        //     migrationBuilder.CreateTable(
+        //         name: "ReadingListStory",
+        //         columns: table => new
+        //         {
+        //             ReadingListId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+        //             StoryId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+        //         },
+        //         constraints: table =>
+        //         {
+        //             table.PrimaryKey("PK_ReadingListStory", x => new { x.ReadingListId, x.StoryId });
+        //             table.ForeignKey(
+        //                 name: "FK_ReadingListStory_ReadingList_ReadingListId",
+        //                 column: x => x.ReadingListId,
+        //                 principalTable: "ReadingList",
+        //                 principalColumn: "ReadingListsId",
+        //                 onDelete: ReferentialAction.Cascade);
+        //             table.ForeignKey(
+        //                 name: "FK_ReadingListStory_Stories_StoryId",
+        //                 column: x => x.StoryId,
+        //                 principalTable: "Stories",
+        //                 principalColumn: "StoryId",
+        //                 onDelete: ReferentialAction.Cascade);
+        //         });
+
+        //     migrationBuilder.CreateIndex(
+        //         name: "IX_ReadingListStory_StoryId",
+        //         table: "ReadingListStory",
+        //         column: "StoryId");
+        // }
+
+
+protected override void Up(MigrationBuilder migrationBuilder)
+{
+    // Restore legacy schema cleanup for macOS demo.
+    migrationBuilder.DropForeignKey(
+        name: "FK_Stories_ReadingLists_ReadingListsId",
+        table: "Stories");
+
+    migrationBuilder.DropTable(
+        name: "Follows");
+
+    migrationBuilder.DropTable(
+        name: "ReadingLists");
+
+    migrationBuilder.DropTable(
+        name: "RaWMVCUser");
+
+    migrationBuilder.DropIndex(
+        name: "IX_Stories_ReadingListsId",
+        table: "Stories");
+
+    migrationBuilder.DropColumn(
+        name: "ReadingListsId",
+        table: "Stories");
+
+    migrationBuilder.AddColumn<int>(
+        name: "ReadCount",
+        table: "Chapters",
+        type: "int",
+        nullable: false,
+        defaultValue: 0);
+
+    migrationBuilder.CreateTable(
+        name: "ChapterReadCounts",
+        columns: table => new
         {
-            //migrationBuilder.DropForeignKey(
-            //    name: "FK_Stories_ReadingLists_ReadingListsId",
-            //    table: "Stories");
+            ChapterReadId = table.Column<Guid>(
+                type: "uniqueidentifier", nullable: false),
+            ChapterId = table.Column<Guid>(
+                type: "uniqueidentifier", nullable: false),
+            UserId = table.Column<string>(
+                type: "nvarchar(max)", nullable: false),
+            ReadDate = table.Column<DateTime>(
+                type: "datetime2", nullable: false)
+        },
+        constraints: table =>
+        {
+            table.PrimaryKey(
+                "PK_ChapterReadCounts", x => x.ChapterReadId);
+        });
 
-            //migrationBuilder.DropTable(
-            //    name: "Follows");
+    migrationBuilder.CreateTable(
+        name: "ReadingList",
+        columns: table => new
+        {
+            ReadingListsId = table.Column<Guid>(
+                type: "uniqueidentifier", nullable: false),
+            UserId = table.Column<string>(
+                type: "nvarchar(max)", nullable: false)
+        },
+        constraints: table =>
+        {
+            table.PrimaryKey(
+                "PK_ReadingList", x => x.ReadingListsId);
+        });
 
-            //migrationBuilder.DropTable(
-            //    name: "ReadingLists");
+    migrationBuilder.CreateTable(
+        name: "ReadingListStory",
+        columns: table => new
+        {
+            ReadingListId = table.Column<Guid>(
+                type: "uniqueidentifier", nullable: false),
+            StoryId = table.Column<Guid>(
+                type: "uniqueidentifier", nullable: false)
+        },
+        constraints: table =>
+        {
+            table.PrimaryKey(
+                "PK_ReadingListStory",
+                x => new { x.ReadingListId, x.StoryId });
 
-            //migrationBuilder.DropTable(
-            //    name: "RaWMVCUser");
+            table.ForeignKey(
+                name: "FK_ReadingListStory_ReadingList_ReadingListId",
+                column: x => x.ReadingListId,
+                principalTable: "ReadingList",
+                principalColumn: "ReadingListsId",
+                onDelete: ReferentialAction.Cascade);
 
-            //migrationBuilder.DropIndex(
-            //    name: "IX_Stories_ReadingListsId",
-            //    table: "Stories");
+            table.ForeignKey(
+                name: "FK_ReadingListStory_Stories_StoryId",
+                column: x => x.StoryId,
+                principalTable: "Stories",
+                principalColumn: "StoryId",
+                onDelete: ReferentialAction.Cascade);
+        });
 
-            //migrationBuilder.DropColumn(
-            //    name: "ReadingListsId",
-            //    table: "Stories");
-
-            //migrationBuilder.AddColumn<int>(
-            //    name: "ReadCount",
-            //    table: "Chapters",
-            //    type: "int",
-            //    nullable: false,
-            //    defaultValue: 0);
-
-            //migrationBuilder.CreateTable(
-            //    name: "ChapterReadCounts",
-            //    columns: table => new
-            //    {
-            //        ChapterReadId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-            //        ChapterId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-            //        UserId = table.Column<string>(type: "nvarchar(max)", nullable: false),
-            //        ReadDate = table.Column<DateTime>(type: "datetime2", nullable: false)
-            //    },
-            //    constraints: table =>
-            //    {
-            //        table.PrimaryKey("PK_ChapterReadCounts", x => x.ChapterReadId);
-            //    });
-
-            migrationBuilder.CreateTable(
-                name: "ReadingList",
-                columns: table => new
-                {
-                    ReadingListsId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    UserId = table.Column<string>(type: "nvarchar(max)", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ReadingList", x => x.ReadingListsId);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "ReadingListStory",
-                columns: table => new
-                {
-                    ReadingListId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    StoryId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ReadingListStory", x => new { x.ReadingListId, x.StoryId });
-                    table.ForeignKey(
-                        name: "FK_ReadingListStory_ReadingList_ReadingListId",
-                        column: x => x.ReadingListId,
-                        principalTable: "ReadingList",
-                        principalColumn: "ReadingListsId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_ReadingListStory_Stories_StoryId",
-                        column: x => x.StoryId,
-                        principalTable: "Stories",
-                        principalColumn: "StoryId",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ReadingListStory_StoryId",
-                table: "ReadingListStory",
-                column: "StoryId");
-        }
+    migrationBuilder.CreateIndex(
+        name: "IX_ReadingListStory_StoryId",
+        table: "ReadingListStory",
+        column: "StoryId");
+}
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)

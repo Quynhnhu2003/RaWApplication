@@ -8,14 +8,13 @@
 <main class="main_content">
     <div class="top_page d-flex justify-content-between">
         <h3 class="fw-bold">My Stories</h3>
-        <div class="text-success text-uppercase fs-3">@TempData["MessageSuccess"] </div>
+        <!-- <div class="text-success text-uppercase fs-3">@TempData["MessageSuccess"] </div> -->
         <!-- Button trigger modal -->
         <button type="button"
-                class="btn_create_story text-white"
-                data-bs-toggle="modal"
-                data-bs-target="#exampleModal"
-                onclick="modalShowCreateStory()">
-            Create a new story <i class="fa-solid fa-circle-plus ms-2"></i>
+            class="btn_create_story text-white"
+            onclick="modalShowCreateStory()">
+                Create a new story
+                <i class="fa-solid fa-circle-plus ms-2"></i>
         </button>
     </div>
     <div class="main_content_dashboard mt-3 p-2" id="story-list">
@@ -24,22 +23,103 @@
 </main>
 @section Scripts {
     <script>
+
+$(document).on("change", "#file", function () {
+
+    const file = this.files[0];
+
+    const preview = document.getElementById("coverPreview");
+    const placeholder = document.getElementById("uploadPlaceholder");
+    const fileName = document.getElementById("coverFileName");
+    const errorMessage = document.getElementById("errorMessage");
+
+    if (!preview || !placeholder || !fileName) {
+        return;
+    }
+
+    preview.removeAttribute("src");
+    preview.style.display = "none";
+    placeholder.style.display = "block";
+    fileName.textContent = "";
+
+    const originalSrc = preview.dataset.originalSrc;
+
+    if (originalSrc) {
+        preview.src = originalSrc;
+        preview.style.display = "block";
+        placeholder.style.display = "none";
+        fileName.textContent = "";
+    } else {
+        preview.removeAttribute("src");
+        preview.style.display = "none";
+        placeholder.style.display = "block";
+        fileName.textContent = "";
+    }
+
+    if (errorMessage) {
+        errorMessage.textContent = "";
+    }
+
+    if (!file) {
+        return;
+    }
+
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+
+        if (errorMessage) {
+            errorMessage.textContent =
+                "Please select a JPG or PNG image.";
+        }
+
+        this.value = "";
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function (event) {
+
+        preview.src = event.target.result;
+        preview.style.display = "block";
+
+        placeholder.style.display = "none";
+
+        fileName.textContent = file.name;
+    };
+
+    reader.onerror = function () {
+
+        if (errorMessage) {
+            errorMessage.textContent =
+                "Unable to read the selected image.";
+        }
+    };
+
+    reader.readAsDataURL(file);
+});
+
         //=== Create Story ===//
-        function modalShowCreateStory(pointer) {
+        function modalShowCreateStory() {
             $.ajax({
                 type: "GET",
                 url: "/Story/Create",
                 success: function (data) {
-                    openModal(data, modalSize.large)
+                    openModal(data, modalSize.large);
                 },
                 error: function (err) {
-
-                },
-                complete: function () { }
+                    console.error("Failed to load create story form:", err);
+                    alert("Unable to open the create story form.");
+                }
             });
         }
         function createStory() {
             let formData = new FormData();
+            
 
             formData.append("StoryTitle", document.getElementById("titleStory").value);
             formData.append("StoryDescription", document.getElementById("descriptionStory").value);
@@ -62,7 +142,8 @@
                         window.location.reload();
                     } else {
                         // Hiển thị thông báo lỗi
-                        document.getElementById("errorMessage").innerText = data.message;
+                        document.getElementById("errorMessage").innerText =
+                            data.messageFail || "Failed to create story.";
                     }
                 },
                 error: function (err) {
@@ -110,24 +191,87 @@
             });
         }
         //=== Open modal Edit ===//
+
         function modalShowEditStory(idStory) {
-            console.log(idStory);
 
             $.ajax({
                 type: "GET",
                 url: "/Story/Edit",
-                data: {
-                    idStory,
-                },
-                success: function (data) {
-                    openModal(data);
-                },
-                error: function (err) {
 
+                data: {
+                    idStory: idStory
                 },
-                complete: function () { }
+
+                success: function (data) {
+                    openModal(data, modalSize.large);
+                },
+
+                error: function (err) {
+                    console.error("Failed to load edit story:", err);
+
+                    alert(
+                        "Unable to open the edit story form. HTTP " +
+                        err.status
+                    );
+                }
             });
         }
+
+
+        function editStory(idStory) {
+
+            const form = document.getElementById("editStoryForm");
+            const errorMessage = document.getElementById("errorMessage");
+
+            if (!form.reportValidity()) {
+                return;
+            }
+
+            const formData = new FormData(form);
+
+            formData.set("StoryId", idStory);
+
+            $.ajax({
+                type: "POST",
+                url: "/Story/Edit",
+                data: formData,
+                processData: false,
+                contentType: false,
+
+                success: function (data) {
+
+                    if (data.success) {
+
+                        const modalElement =
+                            document.getElementById("formModal");
+
+                        const modal =
+                            bootstrap.Modal.getInstance(modalElement);
+
+                        if (modal) {
+                            modal.hide();
+                        }
+
+                        window.location.reload();
+
+                    } else {
+
+                        errorMessage.textContent =
+                            data.messageFail || "Failed to edit story.";
+                    }
+                },
+
+                error: function (err) {
+
+                    console.error(err);
+
+                    errorMessage.textContent =
+                        "Unable to update story. HTTP " + err.status;
+                }
+            });
+        }
+
+
         function editStory(idStory) {
             let formData = new FormData(document.getElementById("editStoryForm"));
 
@@ -139,10 +283,11 @@
                 contentType: false,
                 success: function (data) {
                     if (data.success) {
-                        closeModal();
-                        updateStoryList();
+                        window.location.reload();
                     } else {
-                        showErrorMessage(data.message);
+                        showErrorMessage(
+                            data.messageFail || "Failed to edit story."
+                        );
                     }
                 },
                 error: function (err) {

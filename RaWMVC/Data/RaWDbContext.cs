@@ -14,12 +14,12 @@ namespace RaWMVC.Data
 
         }
 
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
-            var connectionString = "Server=QUYNHNHU;Database=RaWDbContext;User Id=itsjuneka; password=Quynhnhu@14; TrustServerCertificate=True; Trusted_Connection=False; MultipleActiveResultSets=true;";
-            optionsBuilder.UseSqlServer(connectionString);
+        // protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        // {
+        //     var connectionString = "Server=QUYNHNHU;Database=RaWDbContext;User Id=itsjuneka; password=Quynhnhu@14; TrustServerCertificate=True; Trusted_Connection=False; MultipleActiveResultSets=true;";
+        //     optionsBuilder.UseSqlServer(connectionString);
 
-        }
+        // }
 
         protected override void OnModelCreating(ModelBuilder Builder)
         {

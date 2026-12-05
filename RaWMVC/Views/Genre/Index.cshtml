@@ -11,7 +11,7 @@
 <h3 class="text-center fw-bold">Genre Management</h3>
 <hr />
 <form asp-action="@actionString" enctype="multipart/form-data">
-    <div class="text-success text-uppercase fs-3">@TempData["Message"] </div>
+    <!-- <div class="text-success text-uppercase fs-3">@TempData["Message"] </div> -->
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
     <input type="hidden" asp-for="GenreId" class="form-control" />
     

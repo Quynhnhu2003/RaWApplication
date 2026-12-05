@@ -1,10 +1,15 @@
 ﻿@model List<RaWMVC.ViewModels.GenreViewModel>
 
 @{
-	var currentPage = (int)ViewBag.CurrentPage;
-	var maxPage = (int)ViewBag.MaxPage;
-	var previous = currentPage - 1;
-	var next = currentPage + 1;
+    var maxPage = Math.Max(1, (int?)ViewBag.MaxPage ?? 1);
+
+    var currentPage = Math.Clamp(
+        (int?)ViewBag.CurrentPage ?? 1,
+        1,
+        maxPage);
+
+    var previous = currentPage - 1;
+    var next = currentPage + 1;
 }
 
 <div class="row">

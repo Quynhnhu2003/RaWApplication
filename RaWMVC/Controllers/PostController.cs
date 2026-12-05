@@ -171,7 +171,7 @@ namespace RaWMVC.Controllers
                     var currentUser = await _userManager.GetUserAsync(User);
 
                     // Check comment deletion permissions (only allow creator or admin to delete)
-                    if (reply.UserId == currentUser.Id || User.IsInRole("Admin"))
+                    if (reply.UserId == currentUser.Id || User.IsInRole("Admintrator"))
                     {
                         _context.Replies.Remove(reply);
                         await _context.SaveChangesAsync();
