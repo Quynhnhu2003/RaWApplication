@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using RaWMVC.Seeders.Content;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -25,8 +26,11 @@ namespace RaWMVC.Controllers
 
         [Authorize(Roles = "Author, Admintrator")]
         //=============== Create ===============//
-        public ActionResult Create(Guid idStory)
+        public async Task<IActionResult> Create(Guid idStory)
         {
+            var owner = await _userManager.GetUserAsync(User);
+            if (owner == null) return Unauthorized();
+            if (!await _context.Stories.AnyAsync(s => s.StoryId == idStory && s.UserId == owner.Id)) return NotFound();
             var ChapterVM = new ChapterViewModel
             {
                 StoryId = idStory
@@ -36,6 +40,7 @@ namespace RaWMVC.Controllers
 
         [Authorize(Roles = "Author, Admintrator")]
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ChapterViewModel ChapterVM, bool isPublish)
         {
             try
@@ -43,8 +48,10 @@ namespace RaWMVC.Controllers
                 // var countChap = await _context.Chapters.CountAsync();
 
                 // Check if the story exists
-                bool storyExists = await _context.Stories.AnyAsync(s => s.StoryId == ChapterVM.StoryId);
-                if (!storyExists)
+                var author = await _userManager.GetUserAsync(User);
+                if (author == null) return Unauthorized();
+                var story = await _context.Stories.SingleOrDefaultAsync(s => s.StoryId == ChapterVM.StoryId && s.UserId == author.Id);
+                if (story == null)
                 {
                     return Json(new { success = false, message = "Story not found." });
                 }
@@ -55,7 +62,7 @@ namespace RaWMVC.Controllers
 
                 var Chapter = new Chapter
                 {
-                    ChapterId = ChapterVM.ChapterId,
+                    ChapterId = Guid.NewGuid(),
                     ChapterTitle = ChapterVM.ChapterTitle.Trim(),
                     ChapterContent = ChapterVM.ChapterContent,
                     Position = maxPosition + 1,
@@ -66,6 +73,7 @@ namespace RaWMVC.Controllers
                 };
 
                 _context.Chapters.Add(Chapter);
+                if (isPublish) await new NotificationService(_context, _userManager).NotifyFollowersAsync(NotificationKind.NewChapter, Chapter.ChapterId, Chapter.ChapterId, author, Chapter.PublishDate, story.StoryTitle, Chapter.ChapterTitle);
                 await _context.SaveChangesAsync();
 
                 return Json(new { success = true, message = isPublish ? "Chapter published successfully." : "Chapter saved as draft successfully." });
@@ -82,8 +90,10 @@ namespace RaWMVC.Controllers
         //GET: Chapter/Edit/idStory=?123
         public async Task<IActionResult> Edit(Guid idChapter)
         {
+            var owner = await _userManager.GetUserAsync(User);
+            if (owner == null) return Unauthorized();
             var chapter = await _context.Chapters
-                .Where(c => c.ChapterId.Equals(idChapter))
+                .Where(c => c.ChapterId.Equals(idChapter) && c.Story.UserId == owner.Id)
                 .SingleOrDefaultAsync();
 
             if (chapter == null) return BadRequest();
@@ -105,18 +115,25 @@ namespace RaWMVC.Controllers
         [Authorize(Roles = "Author, Admintrator")]
         //POST: Chapter/Edit/idStory=?123
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(ChapterViewModel chapterVM, bool isPublish)
         {
-            var chapter = await _context.Chapters.FindAsync(chapterVM.ChapterId);
+            var author = await _userManager.GetUserAsync(User);
+            if (author == null) return Unauthorized();
+            await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var chapter = await _context.Chapters.Include(c => c.Story).SingleOrDefaultAsync(c => c.ChapterId == chapterVM.ChapterId && c.Story.UserId == author.Id);
             if (chapter == null) return NotFound();
 
             chapter.ChapterTitle = chapterVM.ChapterTitle.Trim();
             chapter.ChapterContent = chapterVM.ChapterContent;
-            chapter.PublishDate = DateTime.Now;
+            var newlyPublished = isPublish && (!chapter.IsPublished || chapter.IsDraft);
+            if (newlyPublished) chapter.PublishDate = DateTime.Now;
             chapter.IsPublished = isPublish; // Thiết lập trạng thái xuất bản
             chapter.IsDraft = !isPublish;
 
+            if (newlyPublished) await new NotificationService(_context, _userManager).NotifyFollowersAsync(NotificationKind.NewChapter, chapter.ChapterId, chapter.ChapterId, author, chapter.PublishDate, chapter.Story.StoryTitle, chapter.ChapterTitle);
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             return Json(new { success = true, message = "Chapter updated successfully." });
         }
@@ -124,17 +141,21 @@ namespace RaWMVC.Controllers
         [Authorize(Roles = "Author, Admintrator")]
         //=============== Delete ===============//
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> Delete(Guid idChapter)
         {
+            var owner = await _userManager.GetUserAsync(User);
+            if (owner == null) return Unauthorized();
             var Chapter = false;
             var message = "Not yet implemented!!!";
             try
             {
                 //=== Predicate/delgate ===//
                 var ChapterVM = await _context.Chapters
-                    .Where(t => t.ChapterId.Equals(idChapter))
+                    .Where(t => t.ChapterId.Equals(idChapter) && t.Story.UserId == owner.Id)
                     .SingleOrDefaultAsync();
 
+                if (ChapterVM == null) return NotFound();
                 if (ChapterVM != null)
                 {
                     //=== Decreasement Position ===//

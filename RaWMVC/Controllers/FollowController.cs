@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Identity;
+using RaWMVC.Seeders.Content;
+using RaWMVC.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RaWMVC.Areas.Identity.Data;
@@ -10,6 +12,7 @@ using System.Data;
 
 namespace RaWMVC.Controllers
 {
+    [Authorize]
     public class FollowController : Controller
     {
         private readonly RaWDbContext _context;
@@ -89,13 +92,15 @@ namespace RaWMVC.Controllers
                 }
                 else
                 {
-                    _context.Follows.Add(new Follow
+                    var follow = new Follow
                     {
                         Id = Guid.NewGuid(),
                         FollowerId = followerGuid,
                         FolloweeId = followeeGuid,
-                        FollowedOn = DateTime.UtcNow
-                    });
+                        FollowedOn = DateTime.Now
+                    };
+                    _context.Follows.Add(follow);
+                    await new NotificationService(_context, _userManager).AddAsync(NotificationKind.NewFollower, follow.Id, followerGuid, currentUser, followee.Id, follow.FollowedOn, oncePerTarget: true);
 
                     isFollowing = true;
                 }

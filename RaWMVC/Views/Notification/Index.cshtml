@@ -1,28 +1,37 @@
-﻿@model IEnumerable<RaWMVC.Data.Entities.Notification>
-
+@model RaWMVC.ViewModels.NotificationPageViewModel
 @{
     ViewData["Title"] = "Notifications";
-    Layout = "~/Views/Shared/_Layout.cshtml";
+    var filters = new Dictionary<string,string> { ["all"]="All notifications", ["unread"]="Unread", ["reading"]="Reading & Writing", ["social"]="Social", ["community"]="Community", ["other"]="Other" };
+    string PageUrl(string filter, int page) => (Url.Action("Index", "Notification", new { area = "" }) ?? "/Notification") + "?filter=" + Uri.EscapeDataString(filter) + "&page=" + page;
 }
-
-<main class="main_content">
-    @if (Model != null && Model.Any())
-    {
-        foreach (var noti in Model)
-        {
-            <a href="@noti.Link" class="text-decoration-none text-dark">
-                <div class="alert_new_message w-100 d-flex @(!noti.IsRead ? "unread" : "")">
-                    <div class="message ms-5">
-                        <p class="message_info">
-                            <strong>@noti.Message</strong>
-                        </p>
-                        <p class="message_time">
-                            <i class="fa-regular fa-calendar-check"></i> @noti.CreatedDate.ToString("g")
-                        </p>
-                    </div>
-                </div>
-            </a>
-        }
-    }
+<link rel="stylesheet" href="~/assets/css/notification.css" asp-append-version="true" />
+<main id="rawNotificationCenter" class="nc" data-read-url="@Url.Action("MarkAsRead","Notification")" data-unread-url="@Url.Action("MarkAsUnread","Notification")" data-delete-url="@Url.Action("Delete","Notification")" data-all-url="@Url.Action("MarkAllAsRead","Notification")" data-avatar="@Url.Content("~/assets/img/default_avatar.jpg")">
+    <div hidden>@Html.AntiForgeryToken()</div>
+    <div class="nc-container">
+        <div class="nc-layout">
+            <aside class="nc-sidebar"><h2>Your activity</h2><div class="d-flex flex-column pt-3" aria-label="Notification filters">
+                @foreach(var f in filters) {
+                    <a href="@PageUrl(f.Key,1)" class="@(Model.Filter == f.Key ? "active" : "")" aria-current="@(Model.Filter == f.Key ? "page" : null)">@f.Value @if(f.Key == "unread") { <span>(@Model.UnreadCount)</span> }</a>
+                }
+            </div><p>Keep up with the people and stories you love.</p></aside>
+            <section class="nc-feed" aria-label="Notifications">
+                <header class="nc-heading"><div><h2>@filters.GetValueOrDefault(Model.Filter,"All notifications")</h2><p>@Model.TotalFiltered matching notifications</p></div><button type="button" data-action="all" disabled="@(Model.UnreadCount == 0)">Mark all as read</button></header>
+                <p class="nc-status" role="status" aria-live="polite"></p>
+                @if(Model.Notifications.Count == 0) { <div class="nc-empty"><i class="fa-solid fa-bell" aria-hidden="true"></i><h2>@(Model.Filter == "unread" ? "You're all caught up!" : "No notifications here yet.")</h2><a href="@PageUrl("all",1)">View all notifications</a></div> }
+                @foreach(var group in Model.Notifications.GroupBy(n => n.CreatedDate.Date == DateTime.Today ? "Today" : n.CreatedDate.Date == DateTime.Today.AddDays(-1) ? "Yesterday" : "Earlier")) {
+                    <h3 class="nc-date">@group.Key</h3>
+                    @foreach(var item in group) { <partial name="_NotificationCard" model="item" /> }
+                }
+                @if(Model.TotalPages > 1) {
+                    <nav class="nc-pages" aria-label="Pagination">
+                        @if(Model.CurrentPage > 1) { <a href="@PageUrl(Model.Filter,Model.CurrentPage-1)">Previous</a> }
+                        @for(int p=Math.Max(1,Model.CurrentPage-2);p<=Math.Min(Model.TotalPages,Model.CurrentPage+2);p++) { <a href="@PageUrl(Model.Filter,p)" aria-current="@(p==Model.CurrentPage?"page":null)">@p</a> }
+                        @if(Model.CurrentPage < Model.TotalPages) { <a href="@PageUrl(Model.Filter,Model.CurrentPage+1)">Next</a> }
+                    </nav><p class="nc-page-info">Page @Model.CurrentPage of @Model.TotalPages</p>
+                }
+            </section>
+        </div>
+    </div>
+    <dialog class="nc-dialog"><h2>Delete notification?</h2><p>This removes the notification from your history, not the original activity.</p><div><button type="button" data-cancel>Cancel</button><button type="button" data-confirm>Delete</button></div></dialog>
 </main>
-
+<script src="~/assets/js/notification.js" asp-append-version="true" defer></script>

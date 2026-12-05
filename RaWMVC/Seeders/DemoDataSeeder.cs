@@ -263,9 +263,72 @@ public static class DemoDataSeeder
             userManager,
             options);
 
+        // Step 14: Seed notifications
+        Console.WriteLine();
+
+        Console.WriteLine(
+            "===== Step 14: Notification Seeding =====");
+
+        await NotificationSeeder.SeedAsync(
+            dbContext,
+            userManager,
+            options);
+
         Console.WriteLine("==============================");
         Console.WriteLine("DEMO SEEDING COMPLETED");
         Console.WriteLine("==============================");
+    }
+
+    public static async Task SeedNotificationsAsync(
+    IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+
+        var environment = scope.ServiceProvider
+            .GetRequiredService<IWebHostEnvironment>();
+
+        if (!environment.IsDevelopment())
+        {
+            throw new InvalidOperationException(
+                "Notification seeding is only allowed " +
+                "in the Development environment.");
+        }
+
+        var dbContext = scope.ServiceProvider
+            .GetRequiredService<RaWDbContext>();
+
+        var identityContext = scope.ServiceProvider
+            .GetRequiredService<RaWIdentityContext>();
+
+        var userManager = scope.ServiceProvider
+            .GetRequiredService<UserManager<RaWMVCUser>>();
+
+        ValidateDatabase(
+            dbContext,
+            "RaWDbContextDemo");
+
+        ValidateDatabase(
+            identityContext,
+            "RaWIdentityContext");
+
+        var options = new SeedOptions();
+
+        Console.WriteLine(
+            "========================================");
+
+        Console.WriteLine(
+            "RaW Standalone Notification Seeder");
+
+        Console.WriteLine(
+            "========================================");
+
+        await NotificationSeeder.SeedAsync(
+            dbContext,
+            userManager,
+            options);
+
+        Console.WriteLine(
+            "Standalone notification seeding completed.");
     }
 
     private static void ValidateDatabase(

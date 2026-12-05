@@ -1,0 +1,23 @@
+<div class="raw-notification" id="rawNotificationDropdown"
+     data-recent-url="@Url.Action("Recent", "Notification", new { area = "" })"
+     data-count-url="@Url.Action("UnreadCount", "Notification", new { area = "" })"
+     data-read-url="@Url.Action("MarkAsRead", "Notification", new { area = "" })"
+     data-all-read-url="@Url.Action("MarkAllAsRead", "Notification", new { area = "" })"
+     data-avatar="@Url.Content("~/assets/img/default_avatar.jpg")">
+    <div hidden>@Html.AntiForgeryToken()</div>
+    <button type="button" class="raw-nav-icon rn-bell" aria-label="Notifications" aria-expanded="false" aria-controls="rnPanel">
+        <i class="fa-regular fa-bell" aria-hidden="true"></i><span class="rn-badge" hidden></span>
+    </button>
+    <section id="rnPanel" class="rn-panel" aria-label="Recent notifications" hidden>
+        <header class="rn-heading"><h2>Notifications</h2><p>Stay connected to your literary world.</p></header>
+        <div class="rn-toolbar">
+            <button type="button" data-filter="all" aria-pressed="true">All activity</button>
+            <button type="button" data-filter="unread" aria-pressed="false">Unread</button>
+            <button type="button" class="rn-mark-all">Mark all as read</button>
+        </div>
+        <p class="rn-status" role="status" aria-live="polite"></p>
+        <div class="rn-list" aria-busy="false"></div>
+        <a class="rn-footer" asp-area="" asp-controller="Notification" asp-action="Index">View all notifications <span aria-hidden="true">→</span></a>
+    </section>
+    <noscript><a asp-area="" asp-controller="Notification" asp-action="Index">Notifications</a></noscript>
+</div>

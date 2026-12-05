@@ -28,6 +28,9 @@
     <div class="main_content_dashboard mt-3 p-2" id="chapter-list">
         @await Component.InvokeAsync("ChapterList", new { idStory = Model.StoryId })
     </div>
+    <div id="rawChapterToken" hidden>
+        @Html.AntiForgeryToken()
+    </div>
 </main>
 @section Scripts {
     <script>
@@ -37,10 +40,12 @@
                 type: 'POST',
                 url: "/Chapter/Delete",
                 data: {
-                    idChapter
+                    idChapter,
+                    __RequestVerificationToken: document.querySelector('#rawChapterToken input[name="__RequestVerificationToken"]').value
                 },
                 success: function (data) {
-                    ReloadChapterList();
+                    if (data.chapter === true) ReloadChapterList();
+                    else alert(data.message || "Unable to delete chapter.");
                 },
                 error: function (err) {
 

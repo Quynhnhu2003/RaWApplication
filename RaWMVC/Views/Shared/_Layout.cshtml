@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="~/assets/css/mobile.css" />
     <link rel="stylesheet" href="~/css/toast.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/assets/css/navbar.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/notification-dropdown.css" asp-append-version="true" />
     <!-- Boostrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
           rel="stylesheet"
@@ -153,18 +154,7 @@
 
                     </a>
 
-                    <!-- Notifications -->
-
-                    <a class="raw-nav-icon"
-                    asp-area=""
-                    asp-controller="Notification"
-                    asp-action="Index"
-                    title="Notifications"
-                    aria-label="Notifications">
-
-                        <i class="fa-regular fa-bell"></i>
-
-                    </a>
+                    <partial name="_NotificationDropdown" />
 
                     <!-- Profile Dropdown -->
 
@@ -375,6 +365,7 @@
     @await Html.PartialAsync("_Toast")
     <script src="~/js/toast.js"
         asp-append-version="true"></script>
+    <script src="~/assets/js/notification-dropdown.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
     <script>
         //=== Code javascript ===//

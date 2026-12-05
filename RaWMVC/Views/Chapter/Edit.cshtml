@@ -25,7 +25,7 @@
         </div>
     </div>
     <div class="main_content_dashboard mt-3 p-2">
-        <form asp-action="Edit" id="editChapterForm" enctype="multipart/form-data">
+        <form asp-action="Edit" id="editChapterForm" method="post" asp-antiforgery="true" enctype="multipart/form-data">
             <input type="hidden" asp-for="ChapterId" class="form-control" />
             <input type="hidden" asp-for="StoryId" class="form-control" />
             <input type="hidden" asp-for="PublishDate" name="name" value="" />
@@ -52,7 +52,7 @@
     <script>
         function editChapter(idChapter, isPublish) {
             let formData = new FormData(document.getElementById("editChapterForm"));
-            formData.append("ChapterId", idChapter);
+            formData.set("ChapterId", idChapter);
             formData.append("isPublish", isPublish); // Thêm trạng thái xuất bản vào formData
 
             $.ajax({

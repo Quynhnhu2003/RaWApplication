@@ -118,15 +118,9 @@ $(document).on("change", "#file", function () {
             });
         }
         function createStory() {
-            let formData = new FormData();
-            
-
-            formData.append("StoryTitle", document.getElementById("titleStory").value);
-            formData.append("StoryDescription", document.getElementById("descriptionStory").value);
-            formData.append("GenreId", document.getElementById("categorySelect").value);
-            formData.append("TagId", document.getElementById("tagSelect").value);
-            formData.append("StatusId", document.getElementById("statusSelect").value);
-            formData.append("CoverImage", document.getElementById("file").files[0]);
+            const form = document.getElementById("createStoryForm");
+            if (!form || !form.reportValidity()) return;
+            const formData = new FormData(form);
 
             $.ajax({
                 type: "POST",
@@ -272,29 +266,6 @@ $(document).on("change", "#file", function () {
         }
 
 
-        function editStory(idStory) {
-            let formData = new FormData(document.getElementById("editStoryForm"));
-
-            $.ajax({
-                type: "POST",
-                url: "/Story/Edit",
-                data: formData,
-                processData: false,
-                contentType: false,
-                success: function (data) {
-                    if (data.success) {
-                        window.location.reload();
-                    } else {
-                        showErrorMessage(
-                            data.messageFail || "Failed to edit story."
-                        );
-                    }
-                },
-                error: function (err) {
-                    console.error(err);
-                }
-            });
-        }
         function updateStoryList() {
             $.ajax({
                 type: "GET",
@@ -308,7 +279,7 @@ $(document).on("change", "#file", function () {
             });
         }
         function showErrorMessage(message) {
-            document.getElementById("errorMessage").innerHTML = message;
+            document.getElementById("errorMessage").textContent = message;
         }
 
     </script>

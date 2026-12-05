@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Identity;
+using RaWMVC.Seeders.Content;
+using RaWMVC.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RaWMVC.Areas.Identity.Data;
@@ -22,56 +24,10 @@ namespace RaWMVC.Controllers
             _userManager = userManager;
         }
 
+        [Authorize]
         [HttpPost]
-        public async Task<IActionResult> Create(string content)
-        {
-            if (string.IsNullOrEmpty(content))
-            {
-                return Json(new { success = false, message = "Post content cannot be empty." });
-            }
-
-            var user = await _userManager.GetUserAsync(User);
-            var post = new Post
-            {
-                PostId = Guid.NewGuid(),
-                UserId = user.Id,
-                Username = user.UserName,
-                ProfilePicture = user.ProfilePicture,
-                PostContent = content,
-                CreateOn = DateTime.Now
-            };
-
-            _context.Posts.Add(post);
-            await _context.SaveChangesAsync();
-
-            // Get all followers of the user
-            var followers = await _context.Follows
-               .Where(f => f.FolloweeId.ToString() == user.Id)
-               .Select(f => f.FollowerId)
-               .ToListAsync();
-
-            // Create the profile link
-            var profileLink = Url.Action("Index", "Profile", new { userId = post.UserId }, Request.Scheme);
-
-            // Prepare notifications for followers
-            foreach (var followerId in followers)
-            {
-                var notification = new Notification
-                {
-                    UserId = followerId.ToString(),
-                    Username = user.UserName,
-                    Message = $"{user.UserName} has posted a new update.",
-                    Link = profileLink,
-                    CreatedDate = DateTime.Now
-                };
-
-                _context.Notifications.Add(notification); // Add notification to the context
-            }
-
-            await _context.SaveChangesAsync(); // Save all changes, including notifications
-
-            return Json(new { success = true, message = "The post has been posted on your profile." });
-        }
+        [ValidateAntiForgeryToken]
+        public IActionResult Create(string content) => StatusCode(410, new { success = false, message = "Use the Community post form." });
 
         [Authorize]
         [HttpPost]
@@ -202,28 +158,7 @@ namespace RaWMVC.Controllers
 
             _context.Comments.Add(comment);
 
-            if (chapter.Story.UserId != user.Id)
-            {
-                _context.Notifications.Add(new Notification
-                {
-                    NotificationId = Guid.NewGuid(),
-
-                    UserId = chapter.Story.UserId,
-
-                    Username = user.UserName!,
-
-                    Message =
-                        $"{user.UserName} commented on your chapter " +
-                        $"'{chapter.ChapterTitle}'.",
-
-                    Link = Url.Action(
-                        "Detail",
-                        "Chapter",
-                        new { idChapter = chapterId }),
-
-                    CreatedDate = DateTime.UtcNow
-                });
-            }
+            await new NotificationService(_context, _userManager).AddAsync(NotificationKind.ChapterComment, comment.CommentId, chapterId, user, chapter.Story.UserId, comment.CreateAt, chapter.Story.StoryTitle, chapter.ChapterTitle);
 
             await _context.SaveChangesAsync();
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RaWMVC.Areas.Identity.Data;
 using RaWMVC.Seeders;
+using RaWMVC.Services;
 
 // var builder = WebApplication.CreateBuilder(args);
 // var connectionString = builder.Configuration.GetConnectionString("RaWMVCContextConnection") ?? 
@@ -97,8 +98,33 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
 });
 
-
+builder.Services.AddScoped<NotificationService>();
 var app = builder.Build();
+
+// =============================================
+// Standalone Notification Seeder
+// =============================================
+
+if (args.Contains("--seed-notifications"))
+{
+    if (args.Contains("--seed-demo"))
+    {
+        throw new InvalidOperationException(
+            "Use only one seeding mode at a time.");
+    }
+
+    if (!app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Notification seeding is only allowed " +
+            "in the Development environment.");
+    }
+
+    await DemoDataSeeder.SeedNotificationsAsync(
+        app.Services);
+
+    return;
+}
 
 // ===== DEMO DATA SEEDER =====
 if (args.Contains("--seed-demo"))

@@ -1,4 +1,6 @@
-﻿
+using RaWMVC.Seeders.Content;
+using RaWMVC.Services;
+
 using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -539,47 +541,7 @@ public class PostController : Controller
             _context.Posts.Add(post);
 
             // Notify followers.
-            if (Guid.TryParse(
-                    user.Id,
-                    out var authorId))
-            {
-                var followerIds = await _context.Follows
-                    .AsNoTracking()
-                    .Where(f =>
-                        f.FolloweeId == authorId &&
-                        f.FollowerId != authorId)
-                    .Select(f => f.FollowerId)
-                    .Distinct()
-                    .ToListAsync();
-
-                var recipients =
-                    await GetExistingUserIdsAsync(
-                        followerIds);
-
-                var postLink = Url.Action(
-                    nameof(Detail),
-                    "Post",
-                    new { idPost = post.PostId });
-
-                foreach (var recipientId in recipients)
-                {
-                    _context.Notifications.Add(
-                        new Notification
-                        {
-                            UserId = recipientId,
-
-                            Username =
-                                user.UserName ?? "Unknown user",
-
-                            Message =
-                                $"{user.UserName} has posted a new update.",
-
-                            Link = postLink ?? "/Post",
-
-                            CreatedDate = now
-                        });
-                }
-            }
+            await new NotificationService(_context, _userManager).NotifyFollowersAsync(NotificationKind.CommunityPost, post.PostId, post.PostId, user, now);
 
             // Post and notifications are saved together.
             await _context.SaveChangesAsync();
@@ -619,7 +581,6 @@ public class PostController : Controller
     // ========================================
     // 4. EDIT POST
     // ========================================
-
     [HttpPost]
     public async Task<IActionResult> Edit(
         Guid idPost,
@@ -679,8 +640,7 @@ public class PostController : Controller
                 return StatusCode(403, new
                 {
                     success = false,
-                    message =
-                        "You cannot edit another user's post."
+                    message = "You can only edit your own posts."
                 });
             }
 
@@ -696,13 +656,9 @@ public class PostController : Controller
             return Ok(new
             {
                 success = true,
-
                 postId = post.PostId,
-
                 postContent = post.PostContent,
-
                 changed,
-
                 message = changed
                     ? "Post updated successfully."
                     : "No changes were made."
@@ -903,6 +859,21 @@ public class PostController : Controller
             };
 
             _context.Replies.Add(reply);
+
+            if (post.UserId != user.Id)
+            {
+                await new NotificationService(
+                    _context,
+                    _userManager
+                ).AddAsync(
+                    NotificationKind.CommunityReply,
+                    reply.ReplyId,
+                    postId,
+                    user,
+                    post.UserId,
+                    now
+                );
+            }
 
             // Do not notify users about their own replies.
             if (!IsSameUser(post.UserId, user.Id))

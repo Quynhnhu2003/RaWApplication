@@ -1,4 +1,6 @@
-﻿
+using RaWMVC.Seeders.Content;
+using RaWMVC.Services;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -76,38 +78,16 @@ namespace RaWMVC.Controllers
                 }
                 else
                 {
-                    _context.Like.Add(new Like
+                    var like = new Like
                     {
                         LikeId = Guid.NewGuid(),
                         UserId = user.Id,
                         ChapterId = chapterId,
                         LikeCount = 1
-                    });
+                    };
+                    _context.Like.Add(like);
 
-                    if (chapter.Story.UserId != user.Id)
-                    {
-                        _context.Notifications.Add(
-                            new Notification
-                            {
-                                NotificationId = Guid.NewGuid(),
-
-                                UserId = chapter.Story.UserId,
-
-                                Username = user.UserName!,
-
-                                Message =
-                                    $"{user.UserName} liked your chapter " +
-                                    $"'{chapter.ChapterTitle}' in " +
-                                    $"'{chapter.Story.StoryTitle}'.",
-
-                                Link = Url.Action(
-                                    "Detail",
-                                    "Chapter",
-                                    new { idChapter = chapterId }),
-
-                                CreatedDate = DateTime.UtcNow
-                            });
-                    }
+                    await new NotificationService(_context, _userManager).AddAsync(NotificationKind.ChapterLike, like.LikeId, chapterId, user, chapter.Story.UserId, DateTime.Now, chapter.Story.StoryTitle, chapter.ChapterTitle, oncePerTarget: true);
                 }
 
                 await _context.SaveChangesAsync();

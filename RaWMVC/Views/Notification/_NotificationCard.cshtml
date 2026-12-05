@@ -1,0 +1,16 @@
+@model RaWMVC.ViewModels.NotificationViewModel
+@{
+    var icon = Model.Kind switch { "ChapterLike"=>"heart", "ChapterComment"=>"comment", "NewFollower"=>"user-plus", "NewStory"=>"book", "NewChapter"=>"book-open", "CommunityPost"=>"comments", "CommunityReply"=>"reply", _=>"bell" };
+    var prefix = Model.Username + " ";
+    var hasPrefix = !string.IsNullOrWhiteSpace(Model.Username) && Model.Message.StartsWith(prefix,StringComparison.Ordinal);
+}
+<article class="nc-card @(!Model.IsRead ? "is-unread" : "")" data-id="@Model.NotificationId" data-read="@(Model.IsRead ? "true" : "false")">
+    <div class="nc-avatar-wrap"><img class="nc-avatar" src="@Url.Content(Model.ProfilePicture)" alt="" loading="lazy"/><span class="nc-kind" data-category="@Model.Category"><i class="fa-solid fa-@icon" aria-hidden="true"></i></span></div>
+    <div class="nc-copy">
+        <p>@if(hasPrefix) { <strong>@Model.Username</strong>@Model.Message.Substring(Model.Username.Length) } else { @Model.Message }</p>
+        <time datetime="@Model.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ss")">@Model.CreatedDate.ToString("MMM d, yyyy HH:mm")</time>
+        @if(Model.HasValidLink) { <a href="@Model.Link" data-open>View activity</a> } else { <span class="nc-unavailable">This content is no longer available.</span> }
+    </div>
+    @if(!Model.IsRead) { <span class="nc-dot" aria-label="Unread"></span> }
+    <details class="nc-menu"><summary aria-label="Notification actions">⋯</summary><div><button type="button" data-action="@(Model.IsRead?"unread":"read")">@(Model.IsRead?"Mark as unread":"Mark as read")</button><button type="button" data-action="delete">Delete</button></div></details>
+</article>

@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using RaWMVC.Seeders.Content;
+using RaWMVC.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -62,6 +64,7 @@ namespace RaWMVC.Controllers
 
         [Authorize(Roles = "Author")]
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(StoryViewModel storyVM)
         {
             try
@@ -100,6 +103,7 @@ namespace RaWMVC.Controllers
                     Position = countStory + 1
                 };
                 _context.Stories.Add(newStory);
+                await new NotificationService(_context, _userManager).NotifyFollowersAsync(NotificationKind.NewStory, newStory.StoryId, newStory.StoryId, user, newStory.PublishDate, newStory.StoryTitle);
                 await _context.SaveChangesAsync();
 
                 TempData["MessageSuccess"] = "Added story successfully";
