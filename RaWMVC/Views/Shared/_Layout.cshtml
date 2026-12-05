@@ -414,6 +414,62 @@
                 }
             }
         }
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const container = document.getElementById(
+                "rawFollowersPreview"
+            );
+
+            if (!container) return;
+
+            const avatars = Array.from(
+                container.querySelectorAll(".raw-follower-avatar")
+            );
+
+            const more = container.querySelector(
+                ".raw-followers-more"
+            );
+
+            if (!avatars.length || !more) return;
+
+            function updateFollowersPreview() {
+
+                const avatarSize = 42;
+                const gap = 8;
+                const availableWidth = container.clientWidth;
+
+                const maxItems = Math.floor(
+                    (availableWidth + gap) / (avatarSize + gap)
+                );
+
+                const hasOverflow = avatars.length > maxItems;
+
+                const visibleCount = hasOverflow
+                    ? Math.max(0, maxItems - 1)
+                    : maxItems;
+
+                avatars.forEach((avatar, index) => {
+                    avatar.hidden = index >= visibleCount;
+                });
+
+                more.hidden = !hasOverflow || maxItems < 1;
+
+                if (hasOverflow) {
+                    more.title =
+                        `${avatars.length - visibleCount} more followers`;
+                }
+            }
+
+            updateFollowersPreview();
+
+            const observer = new ResizeObserver(
+                updateFollowersPreview
+            );
+
+            observer.observe(container);
+        });
+
     </script>
 </body>
 </html>
