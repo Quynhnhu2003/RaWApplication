@@ -1,0 +1,90 @@
+@model RaWMVC.ViewModels.StoryViewModel
+
+@{
+    var coverUrl = Model.Medium != null &&
+        !string.IsNullOrWhiteSpace(Model.Medium.FileName)
+        ? Url.Content($"~/storyImg/{Model.Medium.FileName}.{Model.Medium.Extension}")
+        : Url.Content("~/assets/img/img_cover_Fantasy.jpg");
+
+    var statusClass = Model.StatusName switch
+    {
+        "Completed" => "status-completed",
+        "Ongoing" => "status-ongoing",
+        "On Hiatus" => "status-hiatus",
+        _ => "status-default"
+    };
+}
+
+<article class="raw-story-card">
+
+    <a class="raw-story-cover"
+       href="@Url.Action("Detail", "Story",
+           new { idStory = Model.StoryId })">
+
+        <img src="@coverUrl"
+             alt="@Model.StoryTitle"
+             loading="lazy" />
+
+    </a>
+
+    <div class="raw-story-body">
+
+        <div class="raw-story-heading">
+
+            <a class="raw-story-title"
+               href="@Url.Action("Detail", "Story",
+                   new { idStory = Model.StoryId })">
+                @Model.StoryTitle
+            </a>
+
+            <span class="raw-story-status @statusClass">
+                @Model.StatusName
+            </span>
+
+        </div>
+
+        <a class="raw-story-author"
+           href="@Url.Action("Index", "Profile",
+               new { userId = Model.UserId })">
+            by @Model.Username
+        </a>
+
+        <div class="raw-story-tags">
+            <span>@Model.GenreName</span>
+            <span>@Model.TagName</span>
+        </div>
+
+        <p class="raw-story-description">
+            @Model.StoryDescription
+        </p>
+
+        <div class="raw-story-footer">
+
+            <div class="raw-story-stats">
+
+                <span title="Total reads">
+                    <i class="fa-solid fa-eye"></i>
+                    @Model.TotalReadCount.ToString("N0")
+                </span>
+
+                <span title="Total likes">
+                    <i class="fa-solid fa-heart"></i>
+                    @Model.TotalLikeCount.ToString("N0")
+                </span>
+
+                <span title="Published chapters">
+                    <i class="fa-solid fa-book-open"></i>
+                    @Model.PublishedChapter
+                </span>
+
+            </div>
+
+            <span class="raw-story-updated">
+                Updated @Model.LastUpdated.ToString("MMM dd, yyyy")
+            </span>
+
+        </div>
+
+    </div>
+
+</article>

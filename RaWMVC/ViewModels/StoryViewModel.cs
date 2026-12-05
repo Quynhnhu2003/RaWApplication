@@ -23,7 +23,11 @@ namespace RaWMVC.ViewModels
         public string GenreName { get; set; }
         public int PublishedChapter { get; set; }
         public int DraftChapter { get; set; }
+
         public int TotalReadCount { get; set; }
+        public int TotalLikeCount { get; set; }
+
+        public DateTime LastUpdated { get; set; }
         public Guid? CurrentListId { get; set; }
         public bool HasNotifications { get; set; }
 

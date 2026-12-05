@@ -1,0 +1,208 @@
+@model RaWMVC.ViewModels.SearchViewModel
+
+@using Microsoft.AspNetCore.WebUtilities
+
+@{
+    var currentPage = Model.CurrentPage;
+    var totalPages = Model.TotalPages;
+    var totalResults = Model.TotalResults;
+
+    var startResult = totalResults == 0
+        ? 0
+        : (currentPage - 1) * Model.PageSize + 1;
+
+    var endResult = Math.Min(
+        currentPage * Model.PageSize,
+        totalResults
+    );
+
+    var resultName = Model.Filters.Tab == "profiles"
+        ? "profiles"
+        : "stories";
+
+    // Preserve all existing search filters
+    string GetPageUrl(int pageNumber)
+    {
+        var parameters = ViewContext.HttpContext.Request.Query
+            .Where(x => !string.Equals(
+                x.Key,
+                "page",
+                StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(x => x.Key, x => x.Value);
+
+        parameters["page"] = pageNumber.ToString();
+
+        return QueryHelpers.AddQueryString(
+            Url.Action("FullSearch", "Home")!,
+            parameters
+        );
+    }
+
+    // Limit visible page numbers
+    var visiblePages = new SortedSet<int>();
+
+    if (totalPages <= 7)
+    {
+        for (int i = 1; i <= totalPages; i++)
+        {
+            visiblePages.Add(i);
+        }
+    }
+    else
+    {
+        visiblePages.Add(1);
+        visiblePages.Add(totalPages);
+
+        var startPage = Math.Max(2, currentPage - 1);
+        var endPage = Math.Min(
+            totalPages - 1,
+            currentPage + 1
+        );
+
+        if (currentPage <= 3)
+        {
+            startPage = 2;
+            endPage = 4;
+        }
+
+        if (currentPage >= totalPages - 2)
+        {
+            startPage = totalPages - 3;
+            endPage = totalPages - 1;
+        }
+
+        for (int i = startPage; i <= endPage; i++)
+        {
+            visiblePages.Add(i);
+        }
+    }
+}
+
+@if (totalResults > 0)
+{
+    <div class="raw-pagination-wrapper">
+
+        @if (totalPages > 1)
+        {
+            <div class="raw-pagination"
+                 aria-label="Search pagination">
+
+                <!-- Previous -->
+
+                @if (Model.HasPreviousPage)
+                {
+                    <a class="raw-page-direction raw-page-previous"
+                       href="@GetPageUrl(currentPage - 1)"
+                       aria-label="Previous page"
+                       rel="prev">
+
+                        <i class="fa-solid fa-arrow-left"
+                           aria-hidden="true"></i>
+
+                        <span>Previous</span>
+
+                    </a>
+                }
+                else
+                {
+                    <span class="raw-page-direction raw-page-previous disabled"
+                          aria-disabled="true">
+
+                        <i class="fa-solid fa-arrow-left"
+                           aria-hidden="true"></i>
+
+                        <span>Previous</span>
+
+                    </span>
+                }
+
+                <!-- Page numbers -->
+                <div class="raw-page-numbers">
+
+                    @{
+                        int previousPage = 0;
+                    }
+
+                    @foreach (var pageNumber in visiblePages)
+                    {
+                        if (previousPage > 0 &&
+                            pageNumber - previousPage > 1)
+                        {
+                            <span class="raw-page-ellipsis"
+                                aria-hidden="true">
+                                &hellip;
+                            </span>
+                        }
+
+                        if (pageNumber == currentPage)
+                        {
+                            <span class="raw-page-link active"
+                                aria-current="page"
+                                aria-label="Page @pageNumber">
+
+                                @pageNumber
+
+                            </span>
+                        }
+                        else
+                        {
+                            <a class="raw-page-link"
+                            href="@GetPageUrl(pageNumber)"
+                            aria-label="Go to page @pageNumber">
+
+                                @pageNumber
+
+                            </a>
+                        }
+
+                        previousPage = pageNumber;
+                    }
+
+                </div>
+
+                <!-- Next -->
+
+                @if (Model.HasNextPage)
+                {
+                    <a class="raw-page-direction raw-page-next"
+                       href="@GetPageUrl(currentPage + 1)"
+                       aria-label="Next page"
+                       rel="next">
+
+                        <span>Next</span>
+
+                        <i class="fa-solid fa-arrow-right"
+                           aria-hidden="true"></i>
+
+                    </a>
+                }
+                else
+                {
+                    <span class="raw-page-direction raw-page-next disabled"
+                          aria-disabled="true">
+
+                        <span>Next</span>
+
+                        <i class="fa-solid fa-arrow-right"
+                           aria-hidden="true"></i>
+
+                    </span>
+                }
+
+            </div>
+        }
+
+        <!-- Result information -->
+
+        <p class="raw-pagination-info">
+
+            Showing
+            <strong>@startResult&ndash;@endResult</strong>
+            of
+            <strong>@totalResults</strong>
+            @resultName
+
+        </p>
+
+    </div>
+}

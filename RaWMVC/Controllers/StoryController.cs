@@ -358,6 +358,10 @@ Console.WriteLine("======================================");
                 .Where(s => s.StoryId.Equals(idStory))
                 .FirstOrDefaultAsync();
 
+            if (story == null)
+            {
+                return NotFound();
+            }
 
             var chapterIds = story.Chapters.Select(c => c.ChapterId).ToList();
 
@@ -373,20 +377,32 @@ Console.WriteLine("======================================");
 
             var user = await _userManager.GetUserAsync(User);
 
-            var readingLists = await _context.ReadingLists
-                .Where(rl => rl.UserId == user.Id)
-                .Select(rl => new ReadingList
-                {
-                    ReadingListsId = rl.ReadingListsId,
-                    Name = rl.Name
-                }).ToListAsync();
+            var readingLists = new List<ReadingList>();
+
+            Guid currentListId = Guid.Empty;
 
             var totalReadCount = chapterReadCounts.Sum(c => c.Count);
 
-            var currentListId = await _context.ReadingLists
-                .Where(rl => rl.UserId == user.Id && rl.Name == "Current List") 
-                .Select(rl => rl.ReadingListsId)
-                .FirstOrDefaultAsync();
+            // Only load personal data for authenticated users.
+            if (user != null)
+            {
+                var userId = user.Id;
+
+                readingLists = await _context.ReadingLists
+                    .Where(rl => rl.UserId == userId)
+                    .Select(rl => new ReadingList
+                    {
+                        ReadingListsId = rl.ReadingListsId,
+                        Name = rl.Name
+                    })
+                    .ToListAsync();
+
+                currentListId = await _context.ReadingLists
+                    .Where(rl => rl.UserId == userId
+                            && rl.Name == "Current List")
+                    .Select(rl => rl.ReadingListsId)
+                    .FirstOrDefaultAsync();
+            }
 
             var storyVM = new StoryViewModel
             {
@@ -398,7 +414,9 @@ Console.WriteLine("======================================");
                 ReadingLists = readingLists,
                 UserId = story.UserId,
                 Username = story.Username,
-                ProfilePicture = user.ProfilePicture,
+                ProfilePicture = string.IsNullOrWhiteSpace(user?.ProfilePicture)
+                    ? "~/assets/img/default_avatar.jpg"
+                    : user.ProfilePicture,
                 CurrentListId = currentListId,
                 StatusName = story.Status.StatusName,
                 GenreName = story.Genre.GenreName,

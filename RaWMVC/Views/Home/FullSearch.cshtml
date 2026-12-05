@@ -1,173 +1,622 @@
 ﻿@model RaWMVC.ViewModels.SearchViewModel
+@using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.Extensions.Primitives
 
 @{
-    ViewData["Title"] = "Search Result";
+    ViewData["Title"] = "Discover";
     Layout = "~/Views/Shared/_Layout.cshtml";
 
-    string searchString = ViewData["SearchString"] as string;
-    int searchCount = @Model.Stories.Count + @Model.Users.Count;
+    var filters = Model.Filters;
+    var isProfiles = filters.Tab == "profiles";
+    var searchUrl = Url.Action("FullSearch", "Home")!;
+
+    var lengthOptions = new[] {
+        (1, "1 - 20 Parts"),
+        (2, "21 - 40 Parts"),
+        (3, "41+ Parts")
+    };
+
+    var updatedOptions = new[] {
+        ("any", "Any time"),
+        ("today", "Today"),
+        ("week", "This week"),
+        ("month", "This month")
+    };
+
+    var sortOptions = new[] {
+        ("latest", "Recently updated"),
+        ("reads", "Most read"),
+        ("likes", "Most liked"),
+        ("chapters", "Most chapters")
+    };
+
+    int activeFilterCount =
+        filters.Lengths.Count +
+        filters.GenreIds.Count +
+        filters.TagIds.Count +
+        filters.StatusIds.Count +
+        (filters.Updated != "any" ? 1 : 0);
+
+    string RemoveFilterUrl(string key, string value)
+    {
+        var parameters = ViewContext.HttpContext.Request.Query
+            .ToDictionary(
+                x => x.Key,
+                x => x.Value,
+                StringComparer.OrdinalIgnoreCase
+            );
+
+        if (parameters.TryGetValue(key, out var values))
+        {
+            var remaining = values
+                .Where(v => !string.Equals(
+                    v,
+                    value,
+                    StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+
+            if (remaining.Length == 0)
+            {
+                parameters.Remove(key);
+            }
+            else
+            {
+                parameters[key] = new StringValues(remaining);
+            }
+        }
+
+        parameters["page"] = "1";
+
+        return QueryHelpers.AddQueryString(
+            searchUrl,
+            parameters
+        );
+    }
+
+    var activeFilters =
+        new List<(string Key, string Value, string Label)>();
+
+    foreach (var option in lengthOptions)
+    {
+        if (filters.Lengths.Contains(option.Item1))
+        {
+            activeFilters.Add((
+                "lengths",
+                option.Item1.ToString(),
+                option.Item2
+            ));
+        }
+    }
+
+    foreach (var option in updatedOptions)
+    {
+        if (option.Item1 != "any" &&
+            filters.Updated == option.Item1)
+        {
+            activeFilters.Add((
+                "updated",
+                option.Item1,
+                option.Item2
+            ));
+        }
+    }
+
+    foreach (var genre in Model.Genres)
+    {
+        if (filters.GenreIds.Contains(genre.GenreId))
+        {
+            activeFilters.Add((
+                "genreIds",
+                genre.GenreId.ToString(),
+                genre.GenreName
+            ));
+        }
+    }
+
+    foreach (var tag in Model.Tags)
+    {
+        if (filters.TagIds.Contains(tag.TagId))
+        {
+            activeFilters.Add((
+                "tagIds",
+                tag.TagId.ToString(),
+                tag.TagName
+            ));
+        }
+    }
+
+    foreach (var status in Model.Statuses)
+    {
+        if (filters.StatusIds.Contains(status.StatusId))
+        {
+            activeFilters.Add((
+                "statusIds",
+                status.StatusId.ToString(),
+                status.StatusName
+            ));
+        }
+    }
 }
 
+<link rel="stylesheet"
+      href="~/assets/css/search-components.css"
+      asp-append-version="true" />
+
+<link rel="stylesheet"
+      href="~/assets/css/search-page.css"
+      asp-append-version="true" />
+
 <main class="main_content">
-    <div class="search_container">
-        <div class="top_search">
-            <div class="subnavigate d-flex">
-                <ul class="col-4">
-                    <li class="active">Story</li>
-                    <li>Profile</li>
-                </ul>
-            </div>
-            <meta name="csrf-token" content="@Html.AntiForgeryToken().ToString()" />
-            <div class="story_result d-flex mt-3">
-                <p class="fw-bold me-2">Search result for “@searchString”</p>
-                <span>-</span>
-                <p class="ms-2">@searchCount results</p>
-            </div>
 
-            <!-- Story Results -->
-            <div id="story" class="content_table active">
-                <div class="row">
-                    <div class="col-3">
-                            <div class="story_left">
-                                <ul>
-                                    <li>
-                                        <p class="fs-5 text fw-bold mt-4">Length</p>
+    <div class="raw-search-page">
+        <div class="raw-search-heading">
+            <h1>Search results</h1>
+        </div>
+            <!-- Navigation Tabs -->
 
-                                        <ul id="chapterCount" class="submenu_filter">
-                                            <li>
-                                                <input type="checkbox" name="lengthFilter" value="1" />
-                                                1 - 20 Parts
-                                            </li>
-                                            <li>
-                                                <input type="checkbox" name="lengthFilter" value="2" />
-                                                20 - 40 Parts
-                                            </li>
-                                            <li>
-                                                <input type="checkbox" name="lengthFilter" value="3" /> 40 Parts or
-                                                more
-                                            </li>
-                                        </ul>
-                                    </li>
-                                    <li>
-                                        <p class="fs-5 text fw-bold mt-4">Updated</p>
-                                        <ul class="submenu_filter">
-                                            <li>
-                                                <input type="checkbox" name="updatedFilter" value="any" checked /> Any time
-                                            </li>
-                                            <li><input type="checkbox" name="updatedFilter" value="today" /> Today</li>
-                                            <li>
-                                                <input type="checkbox" name="updatedFilter" value="week" /> This week
-                                            </li>
-                                            <li>
-                                                <input type="checkbox" name="updatedFilter" value="month" /> This month
-                                            </li>
-                                        </ul>
-                                    </li>
-                                    <li>
-                                        <p class="fs-5 text fw-bold mt-4">Status</p>
-                                        <ul class="submenu_filter">
-                                            <li>
-                                                <input type="checkbox" name="completed" value="true" />
-                                                Completed
-                                            </li>
-                                            <li>
-                                                <input type="checkbox" name="hideMature" value="true" />
-                                                Ongoing
-                                            </li>
-                                            <li>
-                                                <input type="checkbox" name="hideFree" value="true" />
-                                                Mature
-                                            </li>
-                                            <li>
-                                                <input type="checkbox" name="hideFree" value="true" />
-                                                Dropped
-                                            </li>
-                                        </ul>
-                                    </li>
-                                </ul>
-                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                                <button class="btn btn-outline-success" type="button" onclick="filterStory()">
-                                        Filter
-                                    </button>
-                                </div>
-                            </div>
+        <div class="raw-search-tabs"
+             aria-label="Search categories">
+
+            <a class="raw-search-tab @(!isProfiles ? "active" : "")"
+               aria-current="@(!isProfiles ? "page" : null)"
+               href="@Url.Action("FullSearch", "Home",
+                   new {
+                       query = filters.Query,
+                       tab = "stories"
+                   })">
+
+                <i class="fa-solid fa-book-open"
+                   aria-hidden="true"></i>
+
+                <span>Stories</span>
+
+                <span class="raw-tab-count">
+                    @Model.TotalStories
+                </span>
+
+            </a>
+
+            <a class="raw-search-tab @(isProfiles ? "active" : "")"
+               aria-current="@(isProfiles ? "page" : null)"
+               href="@Url.Action("FullSearch", "Home",
+                   new {
+                       query = filters.Query,
+                       tab = "profiles"
+                   })">
+
+                <i class="fa-solid fa-user-group"
+                   aria-hidden="true"></i>
+
+                <span>Profiles</span>
+
+                <span class="raw-tab-count">
+                    @Model.TotalUsers
+                </span>
+
+            </a>
+
+        </div>
+
+        @if (!isProfiles)
+        {
+            <div class="raw-search-layout">
+
+                <!-- Filter Sidebar -->
+
+                <aside class="raw-filter-sidebar">
+
+                    <div class="raw-sidebar-heading">
+
+                        <div>
+                            <h2>Filters</h2>
+
+                            <span>
+                                Refine your discovery
+                            </span>
+                        </div>
+
+                        <i class="fa-solid fa-sliders"
+                           aria-hidden="true"></i>
+
                     </div>
-                    <div class="col-8">
-                        <div class="story_right" id="resultStory">
-                            
-                            @if (Model.Stories.Any())
-                            {
-                                @foreach (var story in Model.Stories)
+
+                    <form id="storyFilterForm"
+                          method="get"
+                          action="@searchUrl">
+
+                        <input type="hidden"
+                               name="query"
+                               value="@filters.Query" />
+
+                        <input type="hidden"
+                               name="tab"
+                               value="stories" />
+
+                        <input type="hidden"
+                               name="page"
+                               value="1" />
+
+                        <!-- Sorting -->
+
+                        <div class="raw-filter-group">
+
+                            <label class="raw-filter-label"
+                                   for="sortBy">
+                                Sort by
+                            </label>
+
+                            <select class="raw-sort-select"
+                                    name="sortBy"
+                                    id="sortBy">
+
+                                @foreach (var option in sortOptions)
                                 {
-                                    <a href="@Url.Action("Detail", "Story", new { idStory = story.StoryId })" class="text-decoration-none text-dark">
-                                        <div class="story_item w-100 bg-body p-4 d-flex w-75">
-                                            <img src="@Url.Content("~/storyImg/" + story.Medium.FileName+ "." + story.Medium.Extension)" alt="" />
-                                            <div class="story_item_content">
-                                                <h3>@story.StoryTitle</h3>
-                                                <p class="mt-3"><span>@story.Username</span></p>
-                                                <div class="more_infor d-flex justify-content-between">
-                                                    <div class="more_infor_right d-flex">
-                                                        <div class="reader me-2">
-                                                            <i class="fa-solid fa-book-open-reader"></i> 123K
-                                                        </div>
-                                                        <div class="rate me-2">
-                                                            <i class="fa-solid fa-star"></i> 100K
-                                                        </div>
-                                                        <div class="chapter">
-                                                            <i class="fa-solid fa-list-ol"></i> 23
-                                                        </div>
-                                                    </div>
-                                                    <div class="more_infor_left">
-                                                        <p class="bg-success text-white rounded-pill">@story.StatusName</p>
-                                                    </div>
-                                                </div>
-                                                <p class="fs-6 story_item_description">@story.StoryDescription</p>
-                                            </div>
-                                        </div>
-                                    </a>
+                                    <option value="@option.Item1"
+                                            selected="@(filters.SortBy == option.Item1)">
+                                        @option.Item2
+                                    </option>
                                 }
+
+                            </select>
+
+                        </div>
+
+                        <!-- Length -->
+
+                        <details class="raw-filter-section"
+                                 open>
+
+                            <summary>Length</summary>
+
+                            <div class="raw-filter-options">
+
+                                @foreach (var option in lengthOptions)
+                                {
+                                    <label class="raw-filter-option">
+
+                                        <input type="checkbox"
+                                               name="lengths"
+                                               value="@option.Item1"
+                                               checked="@filters.Lengths.Contains(option.Item1)" />
+
+                                        <span>@option.Item2</span>
+
+                                    </label>
+                                }
+
+                            </div>
+
+                        </details>
+
+                        <!-- Updated -->
+
+                        <details class="raw-filter-section"
+                                 open>
+
+                            <summary>Updated</summary>
+
+                            <div class="raw-filter-options">
+
+                                @foreach (var option in updatedOptions)
+                                {
+                                    <label class="raw-filter-option">
+
+                                        <input type="radio"
+                                               name="updated"
+                                               value="@option.Item1"
+                                               checked="@(filters.Updated == option.Item1)" />
+
+                                        <span>@option.Item2</span>
+
+                                    </label>
+                                }
+
+                            </div>
+
+                        </details>
+
+                        <!-- Status -->
+
+                        <details class="raw-filter-section"
+                                 open>
+
+                            <summary>Status</summary>
+
+                            <div class="raw-filter-options">
+
+                                @foreach (var status in Model.Statuses)
+                                {
+                                    <label class="raw-filter-option">
+
+                                        <input type="checkbox"
+                                               name="statusIds"
+                                               value="@status.StatusId"
+                                               checked="@filters.StatusIds.Contains(status.StatusId)" />
+
+                                        <span>@status.StatusName</span>
+
+                                    </label>
+                                }
+
+                            </div>
+
+                        </details>
+
+                        <!-- Genre -->
+
+                        <details class="raw-filter-section"
+                                 open>
+
+                            <summary>Genre</summary>
+
+                            <div class="raw-filter-options raw-scroll-options">
+
+                                @foreach (var genre in Model.Genres)
+                                {
+                                    <label class="raw-filter-option">
+
+                                        <input type="checkbox"
+                                               name="genreIds"
+                                               value="@genre.GenreId"
+                                               checked="@filters.GenreIds.Contains(genre.GenreId)" />
+
+                                        <span>@genre.GenreName</span>
+
+                                    </label>
+                                }
+
+                            </div>
+
+                        </details>
+
+                        <!-- Tags -->
+
+                        <details class="raw-filter-section"
+                                 open="@(filters.TagIds.Any())">
+
+                            <summary>
+
+                                <span>Tags</span>
+
+                                <span class="raw-filter-count"
+                                      id="tagSelectedCount">
+                                    @filters.TagIds.Count selected
+                                </span>
+
+                            </summary>
+
+                            <input type="search"
+                                   id="tagSearchInput"
+                                   class="raw-tag-search"
+                                   placeholder="Search tags..."
+                                   autocomplete="off"
+                                   aria-label="Search tags" />
+
+                            <div class="raw-tag-options"
+                                 id="tagOptions">
+
+                                @foreach (var tag in Model.Tags)
+                                {
+                                    <label class="raw-tag-option"
+                                           data-tag-name="@tag.TagName">
+
+                                        <input type="checkbox"
+                                               name="tagIds"
+                                               value="@tag.TagId"
+                                               checked="@filters.TagIds.Contains(tag.TagId)" />
+
+                                        <span>@tag.TagName</span>
+
+                                    </label>
+                                }
+
+                                <p id="tagEmptyMessage"
+                                   class="raw-tag-empty"
+                                   hidden>
+                                    No matching tags.
+                                </p>
+
+                            </div>
+
+                        </details>
+
+                        <!-- Filter Actions -->
+
+                        <div class="raw-filter-actions">
+
+                            <button type="submit"
+                                    class="raw-apply-filters">
+                                Apply filters
+                            </button>
+
+                            <a class="raw-reset-filters"
+                               href="@Url.Action("FullSearch", "Home",
+                                   new {
+                                       query = filters.Query,
+                                       tab = "stories"
+                                   })">
+                                Reset all filters
+                            </a>
+
+                        </div>
+
+                    </form>
+
+                </aside>
+
+                <!-- Story Results -->
+
+                <section class="raw-search-results">
+
+                    <div class="raw-results-heading">
+
+                        <div>
+
+                            <h2>
+                                @Model.TotalStories.ToString("N0")
+                                @(Model.TotalStories == 1
+                                    ? "story"
+                                    : "stories") found
+                            </h2>
+
+                            @if (!string.IsNullOrWhiteSpace(filters.Query))
+                            {
+                                <p>
+                                    Search results for
+                                    “@filters.Query”
+                                </p>
                             }
                             else
                             {
-                                <p>No story results found for "@searchString".</p>
+                                <p>
+                                    Find something worth reading.
+                                </p>
                             }
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            <!-- User Results -->
-            <div id="profile" class="content_table">
+                        </div>
+
+                        @if (activeFilterCount > 0)
+                        {
+                            <span class="raw-active-count">
+                                @activeFilterCount active
+                            </span>
+                        }
+
+                    </div>
+
+                    <!-- Active Filter Chips -->
+
+                    @if (activeFilters.Any())
+                    {
+                        <div class="raw-active-filters">
+
+                            @foreach (var item in activeFilters)
+                            {
+                                <a class="raw-filter-chip"
+                                   href="@RemoveFilterUrl(item.Key, item.Value)"
+                                   aria-label="Remove @item.Label filter">
+
+                                    <span>@item.Label</span>
+
+                                    <i class="fa-solid fa-xmark"
+                                       aria-hidden="true"></i>
+
+                                </a>
+                            }
+
+                        </div>
+                    }
+
+                    <!-- Existing Story Cards -->
+
+                    <div id="resultStory">
+
+                        @await Html.PartialAsync(
+                            "SearchResult",
+                            Model
+                        )
+
+                    </div>
+
+                    <!-- Existing Pagination -->
+
+                    @await Html.PartialAsync(
+                        "_SearchPagination",
+                        Model
+                    )
+
+                </section>
+
+            </div>
+        }
+        else
+        {
+            <!-- Profile Results -->
+
+            <section class="raw-profile-results">
+
+                <div class="raw-results-heading">
+
+                    <div>
+
+                        <h2>
+                            @Model.TotalUsers.ToString("N0")
+                            @(Model.TotalUsers == 1
+                                ? "profile"
+                                : "profiles") found
+                        </h2>
+
+                        <p>
+                            Discover the people behind the stories.
+                        </p>
+
+                    </div>
+
+                </div>
+
                 @if (Model.Users.Any())
                 {
-                    @foreach (var user in Model.Users)
-                    {
-                        <a class="text-decoration-none text-dark" href="~/Profile/Index?userId=@user.Id">
-                            <div class="profile_item bg-body p-4 w-75">
-                                    <img src="@Url.Content(user.ProfilePicture)" alt="" />
-                                <div class="profile_item_content w-50">
+                    <div class="raw-profile-grid">
+
+                        @foreach (var user in Model.Users)
+                        {
+                            var avatarUrl =
+                                string.IsNullOrWhiteSpace(user.ProfilePicture)
+                                ? Url.Content("~/assets/img/default_avatar.jpg")
+                                : Url.Content(user.ProfilePicture);
+
+                            <a class="raw-profile-card"
+                               href="@Url.Action("Index", "Profile",
+                                   new { userId = user.Id })">
+
+                                <img class="raw-profile-avatar"
+                                     src="@avatarUrl"
+                                     alt="@user.Username"
+                                     loading="lazy" />
+
+                                <div class="raw-profile-body">
+
                                     <h3>@user.Username</h3>
-                                    <div class="more_infor d-flex justify-content-between">
-                                        <div class="more_infor_right d-flex">
-                                            <p class="mt-3"><span>@user.Username</span></p>
-                                        </div>
-                                    </div>
-                                
+
+                                    <span>RaW community member</span>
+
                                 </div>
-                            </div>
-                        </a>
-                    }
+
+                                <i class="fa-solid fa-arrow-right"
+                                   aria-hidden="true"></i>
+
+                            </a>
+                        }
+
+                    </div>
+
+                    @await Html.PartialAsync(
+                        "_SearchPagination",
+                        Model
+                    )
                 }
                 else
                 {
-                    <p>No profile results found for "@searchString".</p>
+                    <div class="raw-search-empty">
+
+                        <i class="fa-solid fa-user-group"
+                           aria-hidden="true"></i>
+
+                        <h3>No profiles found</h3>
+
+                        <p>Try searching for another username.</p>
+
+                    </div>
                 }
-            </div>
-        </div>
+
+            </section>
+        }
+
     </div>
+
 </main>
 
 @section Scripts {
-    <script>
-    </script>
+    <script src="~/assets/js/search-page.js"
+            asp-append-version="true"></script>
 }

@@ -1,208 +1,285 @@
-﻿//=== Search Popover ===//
-let timeOut = null;
-let divSearchResult = document.getElementById('divSearchResult');
-let inputSearch = document.getElementById('inputSearch');
-let searchForm = document.getElementById('searchForm');
-let currentPopover = null;
+﻿document.addEventListener("DOMContentLoaded", function () {
 
-// Function to create popover content dynamically with links to the full search page
-function createPopoverContent(stories) {
-    let content = '<ul class="list-group">';
-    stories.forEach(story => {
-        // Create each search result as a link that navigates to the search page
-        content += `<li class="list-group-item" data-query="${story.storyTitle}">
-                                <a href="/Home/FullSearch?query=${encodeURIComponent(story.storyTitle)}" class="text-decoration-none text-dark">
-                                    ${story.storyTitle}
-                                </a>
-                            </li>`;
-    });
-    content += '</ul>';
-    return content;
-}
+    const searchForm =
+        document.getElementById("searchForm");
 
-function createPopoverContentV2(stories) {
-    let content = '<ul class="list-group">';
-    stories.forEach(story => {
-        // Create each search result as a link that navigates to the search page
-        content += `<li class="list-group-item" data-query="${story.storyTitle}">
-                                <span onclick="filterStory('${story.storyTitle}')" class="text-decoration-none text-dark">
-                                    ${story.storyTitle}
-                                </span>
-                            </li>`;
-    });
-    content += '</ul>';
-    return content;
-}
+    const inputSearch =
+        document.getElementById("inputSearch");
 
-// Function to show popover
-function showPopover(target, content) {
-    let popover = document.createElement('div');
-    popover.classList.add('popover', 'bs-popover-bottom');
-    popover.innerHTML = `
-                <div class="popover-arrow"></div>
-                <div class="popover-body">
-                    ${content}
-                </div>
-            `;
-    document.body.appendChild(popover);
+    const suggestions =
+        document.getElementById("divSearchResult");
 
-    // Position the popover
-    let rect = target.getBoundingClientRect();
-    popover.style.position = 'absolute';
-    popover.style.top = rect.bottom + window.scrollY + 'px';
-    popover.style.left = rect.left + window.scrollX + 'px';
+    // Avatar fallback
 
-    return popover;
-}
+    document.querySelectorAll(".raw-nav-avatar")
+        .forEach(avatar => {
 
-// Function to hide popover
-function hidePopover(popover) {
-    if (popover) {
-        popover.remove();
-    }
-}
+            function useFallback() {
 
-// AJAX function to get search results and render PartialView in popover
-function getSearchResult(textSearch) {
-    clearTimeout(timeOut);
+                const fallback = avatar.dataset.fallback;
 
-    let xhr = new XMLHttpRequest();
-    xhr.open('GET', `/Home/Search?textSearch=${encodeURIComponent(textSearch)}`, true);
-    xhr.onload = function () {
-        if (xhr.status === 200) {
-            if (divSearchResult) {
-                divSearchResult.innerHTML = '';  // Clear if needed
-            }
-
-            // If there's an existing popover, hide it
-            if (currentPopover) {
-                hidePopover(currentPopover);
-            }
-
-            // Show new popover with PartialView content
-            let stories = JSON.parse(xhr.responseText); // Assuming the response is JSON
-            let popoverContent = createPopoverContent(stories);
-            //let popoverContent = createPopoverContentV2(stories);
-            currentPopover = showPopover(inputSearch, popoverContent);
-
-            // Add event listener to each search result
-            document.querySelectorAll('.search-item').forEach(item => {
-                item.addEventListener('click', function () {
-                    let query = this.getAttribute('data-query');
-                    window.location.href = `/Home/FullSearch?query=${encodeURIComponent(query)}`;
-                });
-            });
-        }
-    };
-    xhr.onerror = function () {
-        console.error('Error during AJAX request');
-    };
-    xhr.send();
-}
-
-// Function to handle form submit or enter key
-function handleSearch() {
-    let textSearch = inputSearch.value;
-    if (textSearch.length > 0) {
-        getSearchResult(textSearch);
-        //filterStory();
-    } else {
-        hidePopover(currentPopover);
-        currentPopover = null;
-    }
-}
-
-if (inputSearch) {
-    // Delay search execution
-    timeOut = setTimeout(function () {
-        inputSearch.addEventListener('keyup', function (event) {
-            if (event.key === 'Enter') { // Handle when user presses Enter
-                //event.preventDefault();
-                //handleSearch();
-                filterStory();
-            } else {
-                let textSearch = inputSearch.value;
-                if (textSearch.length > 0) {
-                    getSearchResult(textSearch);
-                } else {
-                    hidePopover(currentPopover);
-                    currentPopover = null;
+                if (fallback && avatar.getAttribute("src") !== fallback) {
+                    avatar.src = fallback;
                 }
             }
+
+            avatar.addEventListener("error", useFallback);
+
+            if (avatar.complete && avatar.naturalWidth === 0) {
+                useFallback();
+            }
         });
-    }, 1500);
-}
 
-// Event listener for form submit (when user clicks the button)
-if (searchForm) {
-    searchForm.addEventListener('submit', function (event) {
-        event.preventDefault();  // Prevent form from submitting
-        handleSearch();  // Handle search with popover logic
-    });
-}
-
-// Event listener to hide popover when clicking outside
-document.addEventListener('click', function (event) {
-    if (currentPopover && !inputSearch.contains(event.target) && !currentPopover.contains(event.target)) {
-        hidePopover(currentPopover);
-        currentPopover = null;
+    if (!searchForm || !inputSearch || !suggestions) {
+        return;
     }
-});
 
-//==== Filter in Search Page ====//
-const tags = [];
-document.querySelectorAll('.tag_filter').forEach(tag => {
-    tag.addEventListener('click', function (e) {
-        e.preventDefault();
-        const value = this.getAttribute('data-value');
-        if (tags.includes(value)) {
-            tags.splice(tags.indexOf(value), 1); // Remove tag if it's already selected
-            this.classList.remove('selected');
+    let debounceTimer = null;
+    let requestController = null;
+
+    const debounceDelay = 300;
+
+    function cancelPendingSearch() {
+
+        clearTimeout(debounceTimer);
+
+        if (requestController) {
+            requestController.abort();
+            requestController = null;
+        }
+    }
+
+    function hideSuggestions() {
+
+        cancelPendingSearch();
+
+        suggestions.hidden = true;
+        suggestions.replaceChildren();
+    }
+
+    function showMessage(message) {
+
+        suggestions.replaceChildren();
+
+        const paragraph = document.createElement("p");
+
+        paragraph.className = "raw-suggestion-message";
+        paragraph.textContent = message;
+
+        suggestions.appendChild(paragraph);
+        suggestions.hidden = false;
+    }
+
+    function createSearchUrl(query) {
+
+        const url = new URL(
+            searchForm.action,
+            window.location.origin
+        );
+
+        url.searchParams.set("query", query);
+
+        return url.toString();
+    }
+
+    function createStoryUrl(storyId) {
+
+        const url = new URL(
+            searchForm.dataset.detailUrl,
+            window.location.origin
+        );
+
+        url.searchParams.set("idStory", storyId);
+
+        return url.toString();
+    }
+
+    function renderSuggestions(stories, query) {
+
+        suggestions.replaceChildren();
+
+        if (!stories.length) {
+
+            showMessage("No matching stories found.");
+
         } else {
-            tags.push(value); // Add tag to array
-            this.classList.add('selected');
+
+            const heading = document.createElement("div");
+
+            heading.className = "raw-suggestion-heading";
+            heading.textContent = "Suggested stories";
+
+            suggestions.appendChild(heading);
+
+            stories.forEach(story => {
+
+                const link = document.createElement("a");
+
+                link.className = "raw-suggestion-item";
+
+                link.href = createStoryUrl(story.storyId);
+
+                const icon = document.createElement("i");
+
+                icon.className = "fa-solid fa-book-open";
+                icon.setAttribute("aria-hidden", "true");
+
+                const content = document.createElement("div");
+
+                content.className = "raw-suggestion-content";
+
+                const title = document.createElement("span");
+
+                title.className = "raw-suggestion-title";
+                title.textContent = story.storyTitle;
+
+                const meta = document.createElement("span");
+
+                meta.className = "raw-suggestion-meta";
+
+                meta.textContent = [
+                    story.username,
+                    story.genreName
+                ].filter(Boolean).join(" · ");
+
+                content.append(title, meta);
+
+                link.append(icon, content);
+
+                suggestions.appendChild(link);
+            });
         }
-        document.getElementById('tagsInput').value = tags.join(','); // Update hidden input value
+
+        const viewAll = document.createElement("a");
+
+        viewAll.className = "raw-suggestion-all";
+
+        viewAll.href = createSearchUrl(query);
+
+        viewAll.textContent = "View all results";
+
+        suggestions.appendChild(viewAll);
+
+        suggestions.hidden = false;
+    }
+
+    async function fetchSuggestions(query) {
+
+        const controller = new AbortController();
+
+        requestController = controller;
+
+        showMessage("Searching...");
+
+        try {
+
+            const url = new URL(
+                searchForm.dataset.suggestUrl,
+                window.location.origin
+            );
+
+            url.searchParams.set("textSearch", query);
+
+            const response = await fetch(url, {
+                signal: controller.signal,
+                headers: {
+                    "Accept": "application/json"
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error("Search request failed");
+            }
+
+            const stories = await response.json();
+
+            if (
+                controller.signal.aborted ||
+                inputSearch.value.trim() !== query
+            ) {
+                return;
+            }
+
+            renderSuggestions(stories, query);
+
+        } catch (error) {
+
+            if (error.name === "AbortError") {
+                return;
+            }
+
+            console.error("Search error:", error);
+
+            if (!controller.signal.aborted) {
+                showMessage("Unable to load suggestions.");
+            }
+
+        } finally {
+
+            if (requestController === controller) {
+                requestController = null;
+            }
+        }
+    }
+
+    function scheduleSearch() {
+
+        cancelPendingSearch();
+
+        const query = inputSearch.value.trim();
+
+        suggestions.hidden = true;
+        suggestions.replaceChildren();
+
+        if (query.length < 2) {
+            return;
+        }
+
+        debounceTimer = setTimeout(function () {
+
+            fetchSuggestions(query);
+
+        }, debounceDelay);
+    }
+
+    // Search while typing
+
+    inputSearch.addEventListener("input", scheduleSearch);
+
+    // Show suggestions again when focusing
+
+    inputSearch.addEventListener("focus", scheduleSearch);
+
+    // Submit form
+
+    searchForm.addEventListener("submit", function () {
+
+        inputSearch.value = inputSearch.value.trim();
+
+        hideSuggestions();
+
+        // Allow the native GET form submission.
     });
+
+    // Escape closes suggestions
+
+    document.addEventListener("keydown", function (event) {
+
+        if (event.key === "Escape") {
+            hideSuggestions();
+        }
+    });
+
+    // Close when clicking outside
+
+    document.addEventListener("click", function (event) {
+
+        if (
+            !searchForm.contains(event.target) &&
+            !suggestions.contains(event.target)
+        ) {
+            hideSuggestions();
+        }
+    });
+
 });
-
-function filterStory(button, defaultQuery = null) {
-    let resultChapterCount = 0;
-
-    // Lấy chapter count từ checkbox
-    var ulChapterCount = document.getElementById("chapterCount");
-    if (ulChapterCount) {
-        let arrayChapterCount = ulChapterCount.querySelectorAll('input[name="lengthFilter"]');
-        arrayChapterCount.forEach(chapterCount => {
-            if (chapterCount.checked) {
-                resultChapterCount = chapterCount.value;
-            }
-        });
-    }
-
-    let inputQuery = document.getElementById("inputSearch");
-
-    if (!defaultQuery) {
-        defaultQuery = inputQuery.value;
-    }
-
-    console.log('Query:', defaultQuery);
-
-    $.ajax({
-        type: "POST",
-        url: "/Home/SearchResult",
-        data: {
-            query: defaultQuery,
-            chapterCountIndex: resultChapterCount
-        },
-        success: function (data) {
-            let divStoryResult = document.getElementById("resultStory");
-            if (divStoryResult) {
-                divStoryResult.innerHTML = data;
-            }
-        },
-        error: function (err) {
-            console.log(err);
-        }
-    });
-}

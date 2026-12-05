@@ -8,7 +8,10 @@
     var userId = UserManager.GetUserId(User);
 
     var user = await UserManager.GetUserAsync(User);
-    var profilePictureUrl = user?.ProfilePicture ?? "~/assets/img/default_avatar.png";
+    var profilePictureUrl =
+    string.IsNullOrWhiteSpace(user?.ProfilePicture)
+        ? "~/assets/img/default_avatar.jpg"
+        : user.ProfilePicture;
 }
 
 <!DOCTYPE html>
@@ -22,6 +25,7 @@
     <link rel="stylesheet" href="~/assets/css/tablet.css" />
     <link rel="stylesheet" href="~/assets/css/mobile.css" />
     <link rel="stylesheet" href="~/css/toast.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/assets/css/navbar.css" asp-append-version="true" />
     <!-- Boostrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
           rel="stylesheet"
@@ -36,152 +40,257 @@
     <title>RaW - Read and Write story free</title>
 </head>
 <body>
-    <header>
-        <nav class="navbar-expand-lg navbar-light">
-            <div class="container-fluid">
-                @*** Navigation bar for logged in users ***@
+    <header class="raw-navbar">
+
+        <nav class="raw-nav-container">
+
+            <!-- Brand -->
+
+            <a class="raw-nav-brand"
+            asp-area=""
+            asp-controller="Home"
+            asp-action="Index">
+
+                <img src="~/assets/img/logo.png"
+                    alt="RaW" />
+
+                <span>RaW</span>
+
+            </a>
+
+            <!-- Navbar Search -->
+
+            <div class="raw-nav-search">
+
+                <form id="searchForm"
+                    method="get"
+                    action="@Url.Action("FullSearch", "Home", new { area = "" })"
+                    data-suggest-url="@Url.Action("Search", "Home", new { area = "" })"
+                    data-detail-url="@Url.Action("Detail", "Story", new { area = "" })">
+
+                    <button type="submit"
+                            class="raw-nav-search-button"
+                            aria-label="Search">
+
+                        <i class="fa-solid fa-magnifying-glass"></i>
+
+                    </button>
+
+                    <input type="search"
+                        id="inputSearch"
+                        name="query"
+                        value="@ViewContext.HttpContext.Request.Query["query"].ToString()"
+                        placeholder="Search stories, authors..."
+                        aria-label="Search RaW"
+                        autocomplete="off" />
+
+                </form>
+
+                <div id="divSearchResult"
+                    class="raw-nav-suggestions"
+                    hidden>
+                </div>
+
+            </div>
+
+            <!-- Navigation Actions -->
+
+            <div class="raw-nav-actions">
+
+                <a class="raw-nav-link"
+                asp-area=""
+                asp-controller="Home"
+                asp-action="Index">
+                    Home
+                </a>
+
                 @if (SignInManager.IsSignedIn(User))
                 {
-                    <div class="row">
-                        <div class="col">
-                            <a class="navbar-brand d-flex" href="~/Home/Index">
-                                <img src="~/assets/img/logo.png" alt="" />
-                                <p class="fs-3 text">RaW</p>
-                            </a>
-                        </div>
-                        <div class="col-4 search_container">
-                            <form method="get" class="d-flex">
-                                <input class="form-control me-2 search_input" id="inputSearch"
-                                       type="text" />
-                                <input class="form-control me-2 search_input" id="divSearchResult"
-                                       data-bs-toggle="popover" hidden data-bs-placement="bottom" />
-                                <button class="btn btn_search" value="Search" type="submit">
-                                    <i class="fa-solid fa-magnifying-glass"></i>
-                                </button>
-                            </form>
-                        </div>
-                        <div class="col links_container">
-                            <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                                <ul class="navbar-nav me-auto mb-2 mb-lg-0 list_links">
-                                    <li class="nav-item">
-                                        <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                                    </li>
-                                    @if (User.IsInRole("Admintrator"))
-                                    {
-                                        <li class="nav-item">
-                                            <a class="nav-link" asp-controller="Tag" asp-action="Index">Dashboard</a>
-                                        </li>
-                                    }
-                                    else if (User.IsInRole("Author"))
-                                    {
-                                        <li class="nav-item">
-                                            <a class="nav-link" asp-controller="Story" asp-action="Index">Write</a>
-                                        </li>
-                                    }else
-                                    {
-                                        <li class="nav-item">
-                                            <a class="nav-link"
-                                               href="#"
-                                               tabindex="-1"
-                                               aria-disabled="true">
-                                                Blog
-                                            </a>
-                                        </li>
-                                        <li class="nav-item">
-                                            <a class="nav-link"
-                                               href="#"
-                                               tabindex="-1"
-                                               aria-disabled="true">
-                                                Contact
-                                            </a>
-                                        </li>
-                                    }
-                                    <li class="nav-item">
-                                        <div class="dropdown">
-                                            <button class="btn_dropdown dropdown-toggle" 
-                                                type="button" id="dropdownMenu2" 
-                                                data-bs-toggle="dropdown" 
-                                                aria-expanded="false">
-                                                <img src="@Url.Content(profilePictureUrl)" alt="Profile" style="width: 40px; height: 40px;">
-                                            </button>
-                                            <ul class="dropdown-menu" aria-labelledby="dropdownMenu2">
-                                                <li class="dropdown_item">
-                                                    <a href="~/Profile/Index?userId=@user.Id" class="dropdown-item">
-                                                        Profile
-                                                    </a>
-                                                </li>
-                                                <li class="dropdown_item">
-                                                    <a asp-controller="Library" asp-action="Index" class="dropdown-item" type="button">
-                                                        Library
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a asp-controller="Notification" asp-action="Index" class="dropdown-item">
-                                                        Notifications
-                                                    </a>
-                                                </li>
-                                                <li class="dropdown_item">
-                                                    <a href="~/Identity/Account/Manage/Index" class="dropdown-item" type="button">
-                                                        Setting
-                                                    </a>
-                                                </li>
-                                                <li class="dropdown_item">
-                                                    <form asp-area="Identity" asp-page="/Account/Logout" method="post" style="display:inline;">
-                                                        <button type="submit" class="dropdown-item btn btn-link" style="text-decoration:none; color:black;">
-                                                            Logout
-                                                        </button>
-                                                    </form>
-                                                </li>
-                                            </ul>
-                                        </div>
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
+                    @if (User.IsInRole("Admintrator"))
+                    {
+                        <a class="raw-nav-primary"
+                        asp-area=""
+                        asp-controller="Tag"
+                        asp-action="Index">
+
+                            <i class="fa-solid fa-table-columns"></i>
+
+                            <span>Dashboard</span>
+
+                        </a>
+                    }
+                    else if (User.IsInRole("Author"))
+                    {
+                        <a class="raw-nav-primary"
+                        asp-area=""
+                        asp-controller="Story"
+                        asp-action="Index">
+
+                            <i class="fa-solid fa-pen"></i>
+
+                            <span>Write</span>
+
+                        </a>
+                    }
+
+                    <!-- Library -->
+
+                    <a class="raw-nav-icon"
+                    asp-area=""
+                    asp-controller="Library"
+                    asp-action="Index"
+                    title="Library"
+                    aria-label="Library">
+
+                        <i class="fa-solid fa-book-bookmark"></i>
+
+                    </a>
+
+                    <!-- Notifications -->
+
+                    <a class="raw-nav-icon"
+                    asp-area=""
+                    asp-controller="Notification"
+                    asp-action="Index"
+                    title="Notifications"
+                    aria-label="Notifications">
+
+                        <i class="fa-regular fa-bell"></i>
+
+                    </a>
+
+                    <!-- Profile Dropdown -->
+
+                    <div class="dropdown raw-nav-profile">
+
+                        <button class="raw-profile-trigger"
+                                type="button"
+                                id="dropdownMenu2"
+                                data-bs-toggle="dropdown"
+                                aria-label="Account menu"
+                                aria-expanded="false">
+
+                            <img src="@Url.Content(profilePictureUrl)"
+                                data-fallback="@Url.Content("~/assets/img/default_avatar.jpg")"
+                                alt="Profile"
+                                class="raw-nav-avatar" />
+
+                            <i class="fa-solid fa-chevron-down"></i>
+
+                        </button>
+
+                        <ul class="dropdown-menu dropdown-menu-end raw-account-menu"
+                            aria-labelledby="dropdownMenu2">
+
+                            <li class="raw-account-info">
+
+                                <strong>@user?.UserName</strong>
+
+                                <span>RaW community</span>
+
+                            </li>
+
+                            <li><hr class="dropdown-divider" /></li>
+
+                            <li>
+
+                                <a class="dropdown-item"
+                                asp-area=""
+                                asp-controller="Profile"
+                                asp-action="Index"
+                                asp-route-userId="@userId">
+
+                                    <i class="fa-regular fa-user"></i>
+                                    Profile
+
+                                </a>
+
+                            </li>
+
+                            <li>
+
+                                <a class="dropdown-item"
+                                asp-area=""
+                                asp-controller="Library"
+                                asp-action="Index">
+
+                                    <i class="fa-solid fa-book-bookmark"></i>
+                                    Library
+
+                                </a>
+
+                            </li>
+
+                            <li>
+
+                                <a class="dropdown-item"
+                                asp-area=""
+                                asp-controller="Notification"
+                                asp-action="Index">
+
+                                    <i class="fa-regular fa-bell"></i>
+                                    Notifications
+
+                                </a>
+
+                            </li>
+
+                            <li>
+
+                                <a class="dropdown-item"
+                                asp-area="Identity"
+                                asp-page="/Account/Manage/Index">
+
+                                    <i class="fa-solid fa-gear"></i>
+                                    Settings
+
+                                </a>
+
+                            </li>
+
+                            <li><hr class="dropdown-divider" /></li>
+
+                            <li>
+
+                                <form asp-area="Identity"
+                                    asp-page="/Account/Logout"
+                                    method="post">
+
+                                    <button type="submit"
+                                            class="dropdown-item raw-logout">
+
+                                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                                        Logout
+
+                                    </button>
+
+                                </form>
+
+                            </li>
+
+                        </ul>
+
                     </div>
                 }
-                //=== Navigation bar for non-logged in users ===//
                 else
                 {
-                    <div class="row">
-                        <div class="col">
-                            <a class="navbar-brand d-flex" href="~/Home/Index">
-                                <img src="~/assets/img/logo.png" alt="" />
-                                <p class="fs-3 text">RaW</p>
-                            </a>
-                        </div>
-                        <div class="col-4 search_container">
-                            <form method="get" action="/HomeController/Search" class="d-flex">
-                                <input class="form-control me-2 search_input"
-                                       type="search" />
-                                <button class="btn btn_search" value="Search" type="submit">
-                                    <i class="fa-solid fa-magnifying-glass"></i>
-                                </button>
-                            </form>
-                        </div>
-                        <div class="col links_container">
-                            <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                                <ul class="navbar-nav me-auto mb-2 mb-lg-0 list_links">
-                                    <li class="nav-item">
-                                        <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link" href="~/Identity/Account/Register">
-                                            Register
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a class="nav-link" href="~/Identity/Account/Login">
-                                            Login
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
+                    <a class="raw-nav-link"
+                    asp-area="Identity"
+                    asp-page="/Account/Login">
+                        Log in
+                    </a>
+
+                    <a class="raw-nav-primary"
+                    asp-area="Identity"
+                    asp-page="/Account/Register">
+                        Sign up
+                    </a>
                 }
+
             </div>
+
         </nav>
+
     </header>
     @RenderBody()
     <footer class="mt-3">
@@ -254,7 +363,7 @@
     <!-- Link javascript -->
     <script src="~/assets/js/main.js"></script>
     <script src="~/assets/js/main1.js"></script>
-    <script src="~/assets/js/search.js"></script>
+    <script src="~/assets/js/search.js" asp-append-version="true"></script>
     @await Html.PartialAsync("_Toast")
     <script src="~/js/toast.js"
         asp-append-version="true"></script>
