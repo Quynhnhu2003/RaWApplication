@@ -48,8 +48,11 @@ public static class UserProfileFactory
                     now.AddMonths(-options.HistoryMonths),
                     now),
 
-                ProfilePicture = null,
-                AvatarUrl = null
+                ProfilePicture = UserAvatarSeeder.GetAvatarPath(
+                    profiles.Count),
+
+                AvatarUrl = UserAvatarSeeder.GetAvatarPath(
+                    profiles.Count)
             };
 
             profiles.Add((profile, role));

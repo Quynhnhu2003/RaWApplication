@@ -37,6 +37,10 @@ public static class DemoDataSeeder
             "RaWIdentityContext");
 
         var options = new SeedOptions();
+        var environment = scope.ServiceProvider
+            .GetRequiredService<IWebHostEnvironment>();
+
+        UserAvatarSeeder.ValidateAssets(environment);
 
         var demoPassword = configuration["DemoSeed:Password"];
 
@@ -116,6 +120,12 @@ public static class DemoDataSeeder
             Console.WriteLine(
                 $"Progress: {processed}/{options.UserCount}");
         }
+        // Step 2.1: User avatars
+        Console.WriteLine("Step 2.1: Seeding user avatars...");
+
+        await UserAvatarSeeder.SeedAsync(
+            userManager,
+            profiles);
 
         // Step 3: Verify
 
@@ -137,8 +147,7 @@ public static class DemoDataSeeder
                 readers++;
         }
 
-        var readingLists = await dbContext.ReadingLists
-            .CountAsync();
+        var readingLists = await dbContext.ReadingLists.CountAsync(r => r.Name == "Current List");
 
         var libraries = await dbContext.Libraries
             .CountAsync(l => l.StoryId == null);
@@ -151,7 +160,7 @@ public static class DemoDataSeeder
         Console.WriteLine($"Administrators: {admins.Count}");
         Console.WriteLine($"Authors: {authors.Count}");
         Console.WriteLine($"Readers: {readers}");
-        Console.WriteLine($"Reading lists: {readingLists}");
+        Console.WriteLine($"Default reading lists: {readingLists}");
         Console.WriteLine($"Default libraries: {libraries}");
 
         if (totalUsers != options.UserCount ||
@@ -174,9 +183,6 @@ public static class DemoDataSeeder
 
             // Step 5: Stories
         Console.WriteLine("Step 5: Seeding stories...");
-
-        var environment = scope.ServiceProvider
-            .GetRequiredService<IWebHostEnvironment>();
 
         await StorySeeder.SeedAsync(
             dbContext,

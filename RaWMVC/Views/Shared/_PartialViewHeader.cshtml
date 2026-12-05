@@ -5,7 +5,10 @@
 
 @{
     var user = await UserManager.GetUserAsync(User);
-    var profilePictureUrl = user?.ProfilePicture ?? "~/assets/img/default_avatar.png";
+    var profilePictureUrl =
+    string.IsNullOrWhiteSpace(user?.ProfilePicture)
+        ? "/assets/img/default_avatar.jpg"
+        : user.ProfilePicture;
 }
 
 <div class="navbar-header">
