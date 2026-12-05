@@ -253,6 +253,16 @@ public static class DemoDataSeeder
             userManager,
             options);
 
+        // Step 13: Seed community
+        Console.WriteLine();
+        Console.WriteLine(
+            "===== Step 13: Community Seeding =====");
+
+        await CommunitySeeder.SeedAsync(
+            dbContext,
+            userManager,
+            options);
+
         Console.WriteLine("==============================");
         Console.WriteLine("DEMO SEEDING COMPLETED");
         Console.WriteLine("==============================");

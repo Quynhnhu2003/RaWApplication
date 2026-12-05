@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Identity
 @using RaWMVC.Areas.Identity.Data
 @inject SignInManager<RaWMVCUser> SignInManager
 @inject UserManager<RaWMVCUser> UserManager
@@ -37,6 +37,7 @@
           integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
           crossorigin="anonymous"
           referrerpolicy="no-referrer" />
+    <style>.raw-nav-icon.raw-community-active { color:#ad4d45; background:#faebe7; border-radius:8px; }</style>
     <title>RaW - Read and Write story free</title>
 </head>
 <body>
@@ -133,6 +134,12 @@
                         </a>
                     }
 
+                    <a class="raw-nav-icon @(ViewContext.RouteData.Values["controller"]?.ToString() == "Post" ? "raw-community-active" : "")"
+                       asp-area="" asp-controller="Post" asp-action="Index"
+                       title="Community" aria-label="Community"
+                       aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Post" ? "page" : null)">
+                        <i class="fa-solid fa-comments"></i>
+                    </a>
                     <!-- Library -->
 
                     <a class="raw-nav-icon"
@@ -207,6 +214,7 @@
 
                             </li>
 
+                            <li><a class="dropdown-item" asp-area="" asp-controller="Post" asp-action="Index"><i class="fa-solid fa-comments"></i> Community</a></li>
                             <li>
 
                                 <a class="dropdown-item"
@@ -473,4 +481,3 @@
     </script>
 </body>
 </html>
-

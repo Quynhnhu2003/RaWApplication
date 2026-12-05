@@ -1,0 +1,16 @@
+@model RaWMVC.ViewModels.ProfileViewModel
+@using System.Security.Claims
+@{ var own = string.Equals(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, Model.UserId, StringComparison.OrdinalIgnoreCase); }
+<section class="rd-profile" data-rd-root data-create-url="@Url.Action("Create", "Post")" data-edit-url="@Url.Action("Edit", "Post")" data-delete-url="@Url.Action("Delete", "Post")" data-reply-url="@Url.Action("CreateComment", "Post")" data-edit-reply-url="@Url.Action("EditComment", "Post")" data-delete-reply-url="@Url.Action("DeleteComment", "Post")" data-feed-url="@Url.Action("Index", "Post")">
+    <div hidden>@Html.AntiForgeryToken()</div>
+    <div class="rd-hero"><small>THE RAW COMMUNITY</small><h2>@(Model.UserName)’s conversations</h2><p>@(Model.Posts?.Count ?? 0) discussions · Thoughts, stories and inspiration.</p></div>
+    @if (own) {
+        <form class="rd-card rd-form" data-rd-form="post">
+            <label for="rdProfilePost">Start a conversation</label><textarea id="rdProfilePost" name="content" rows="4" maxlength="1000" required placeholder="What are you thinking about?"></textarea>
+            <div class="rd-form-footer"><small data-rd-counter>0 / 1000</small><button type="submit" class="rd-primary">Publish post</button></div>
+        </form>
+    }
+    @if (Model.Posts == null || Model.Posts.Count == 0) { <div class="rd-card rd-empty">No conversations yet.</div> }
+    else { foreach (var post in Model.Posts) { @await Html.PartialAsync("~/Views/Post/_DiscussionCard.cshtml", post) } }
+    @await Html.PartialAsync("~/Views/Post/_DiscussionDialog.cshtml")
+</section>

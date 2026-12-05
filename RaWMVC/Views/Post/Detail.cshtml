@@ -1,0 +1,26 @@
+@model RaWMVC.ViewModels.PostViewModel
+@{ ViewData["Title"] = "Discussion"; }
+<link rel="stylesheet" href="~/assets/css/community-detail.css" asp-append-version="true" />
+<main class="rd-page" data-rd-root data-create-url="@Url.Action("Create", "Post")" data-edit-url="@Url.Action("Edit", "Post")" data-delete-url="@Url.Action("Delete", "Post")" data-reply-url="@Url.Action("CreateComment", "Post")" data-edit-reply-url="@Url.Action("EditComment", "Post")" data-delete-reply-url="@Url.Action("DeleteComment", "Post")" data-feed-url="@Url.Action("Index", "Post")" data-rd-detail>
+    <div hidden>@Html.AntiForgeryToken()</div>
+    <a asp-controller="Post" asp-action="Index" class="rd-back">← Back to community</a>
+    <div class="rd-grid">
+        <section>
+            @await Html.PartialAsync("_DiscussionCard", Model)
+            <h2 class="rd-heading">The conversation <small>(@Model.ReplyCount)</small></h2>
+            <form class="rd-card rd-form" data-rd-form="reply" data-post-id="@Model.PostId">
+                <label for="rdReply">Share your perspective</label>
+                <textarea id="rdReply" name="content" maxlength="300" required rows="3" placeholder="Write a thoughtful reply..."></textarea>
+                <div class="rd-form-footer"><small data-rd-counter>0 / 300</small><button class="rd-primary" type="submit">Publish reply</button></div>
+            </form>
+            @if (Model.Replies.Count == 0) { <div class="rd-card rd-empty">Be the first to join this discussion.</div> }
+            @foreach (var reply in Model.Replies) { @await Html.PartialAsync("_ReplyCard", reply) }
+        </section>
+        <aside>
+            <div class="rd-card rd-aside"><h2>About the author</h2><img src="@Url.Content(Model.ProfilePicture)" alt="" data-rd-avatar /><strong>@Model.Username</strong><a asp-controller="Profile" asp-action="Index" asp-route-userId="@Model.UserId">View profile →</a></div>
+            <div class="rd-card"><h2>Community guidelines</h2><p>Be respectful. Welcome different perspectives. Keep discussions constructive.</p></div>
+        </aside>
+    </div>
+    @await Html.PartialAsync("_DiscussionDialog")
+</main>
+@section Scripts { <script src="~/assets/js/community-detail.js" asp-append-version="true" defer></script> }

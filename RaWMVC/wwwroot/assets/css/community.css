@@ -1,0 +1,1389 @@
+
+/* ========================================
+   RaW - Literary Social Community
+   ======================================== */
+
+   .raw-community {
+    --rc-primary: #df7167;
+    --rc-primary-dark: #ad4d45;
+    --rc-primary-soft: #faebe7;
+
+    --rc-background: #f8f7f4;
+    --rc-surface: #ffffff;
+    --rc-sand: #e9ded2;
+    --rc-sage: #a8b4a3;
+
+    --rc-heading: #493a33;
+    --rc-text: #5e544e;
+    --rc-muted: #80756c;
+    --rc-border: #eae4dd;
+
+    --rc-danger: #b74444;
+    --rc-radius: 16px;
+
+    --rc-shadow:
+        0 3px 12px rgba(73, 58, 51, 0.035);
+
+    min-height: 80vh;
+    padding: 30px 24px 64px;
+
+    background: var(--rc-background);
+    color: var(--rc-text);
+
+    font-family:
+        "Inter",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.raw-community *,
+.raw-community *::before,
+.raw-community *::after {
+    box-sizing: border-box;
+}
+
+.raw-community [hidden] {
+    display: none !important;
+}
+
+.raw-community h1,
+.raw-community h2,
+.raw-community h3,
+.raw-community p {
+    margin: 0;
+}
+
+.raw-community a {
+    text-decoration: none;
+}
+
+.raw-community button,
+.raw-community input,
+.raw-community textarea,
+.raw-community select {
+    font: inherit;
+}
+
+.raw-community button {
+    cursor: pointer;
+}
+
+.raw-community button:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+.raw-community :focus-visible {
+    outline: 2px solid var(--rc-primary-dark);
+    outline-offset: 3px;
+}
+
+.raw-community .rc-container {
+    max-width: 1440px;
+    margin: 0 auto;
+}
+
+/* ========================================
+   1. Hero Banner
+   ======================================== */
+
+.raw-community .rc-hero {
+    position: relative;
+    isolation: isolate;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    min-height: 280px;
+    margin-bottom: 28px;
+    padding: 36px 48px;
+
+    overflow: hidden;
+
+    border: 1px solid #e1d4c6;
+    border-radius: 22px;
+
+    background:
+        linear-gradient(
+            110deg,
+            #f2e9df 0%,
+            #e9ded2 65%,
+            #e3d3c3 100%
+        );
+}
+
+.raw-community .rc-hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 610px;
+}
+
+.raw-community .rc-eyebrow,
+.raw-community .rc-section-label {
+    display: block;
+
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.7px;
+
+    color: var(--rc-muted);
+}
+
+.raw-community .rc-hero h1 {
+    margin: 12px 0 16px;
+
+    color: var(--rc-heading);
+
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(32px, 3.5vw, 52px);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -1.4px;
+}
+
+.raw-community .rc-hero h1 em {
+    display: block;
+    color: #906c5a;
+    font-weight: 400;
+}
+
+.raw-community .rc-hero p {
+    max-width: 440px;
+    margin-bottom: 22px;
+    color: #766458;
+    font-size: 14px;
+}
+
+.raw-community .rc-hero-art {
+    flex: 0 1 390px;
+    width: 34%;
+    min-width: 230px;
+    margin-left: 24px;
+}
+
+.raw-community .rc-hero-art svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* ========================================
+   2. Three-column Layout
+   ======================================== */
+
+.raw-community .rc-layout {
+    display: grid;
+
+    grid-template-columns:
+        210px minmax(0, 1fr) 285px;
+
+    align-items: start;
+    gap: 24px;
+}
+
+.raw-community .rc-left-sidebar,
+.raw-community .rc-right-sidebar,
+.raw-community .rc-feed {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    gap: 20px;
+}
+
+.raw-community .rc-panel {
+    min-width: 0;
+    padding: 20px;
+
+    border: 1px solid var(--rc-border);
+    border-radius: var(--rc-radius);
+
+    background: var(--rc-surface);
+    box-shadow: var(--rc-shadow);
+}
+
+/* ========================================
+   3. Shared Buttons
+   ======================================== */
+
+.raw-community .rc-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    min-height: 40px;
+    padding: 10px 16px;
+
+    border: 1px solid transparent;
+    border-radius: 9px;
+
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+
+    transition:
+        background .18s ease,
+        border-color .18s ease,
+        color .18s ease;
+}
+
+.raw-community .rc-button-primary {
+    background: #bd5b52;
+    color: #ffffff;
+}
+
+.raw-community .rc-button-primary:hover:not(:disabled) {
+    background: var(--rc-primary-dark);
+    color: #ffffff;
+}
+
+.raw-community .rc-button-secondary {
+    background: #ffffff;
+    border-color: var(--rc-border);
+    color: var(--rc-text);
+}
+
+.raw-community .rc-button-secondary:hover:not(:disabled) {
+    background: var(--rc-background);
+    border-color: #cbbeb1;
+}
+
+.raw-community .rc-button-danger {
+    background: var(--rc-danger);
+    color: #ffffff;
+}
+
+.raw-community .rc-button-danger:hover:not(:disabled) {
+    background: #963434;
+}
+
+.raw-community .rc-text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    color: var(--rc-primary-dark);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.raw-community .rc-text-link:hover {
+    text-decoration: underline;
+}
+
+/* ========================================
+   4. Left Sidebar
+   ======================================== */
+
+.raw-community .rc-navigation {
+    padding: 17px 12px;
+}
+
+.raw-community .rc-navigation .rc-section-label {
+    margin: 0 8px 14px;
+    font-size: 9px;
+}
+
+.raw-community .rc-navigation nav {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.raw-community .rc-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    min-height: 43px;
+    padding: 10px 12px;
+
+    border-radius: 9px;
+
+    color: var(--rc-text);
+    font-size: 13px;
+
+    transition:
+        background .18s ease,
+        color .18s ease;
+}
+
+.raw-community .rc-nav-link i {
+    width: 18px;
+    flex-shrink: 0;
+    font-size: 16px;
+}
+
+.raw-community .rc-nav-link:hover {
+    background: var(--rc-background);
+}
+
+.raw-community .rc-nav-link.is-active {
+    background: var(--rc-primary-soft);
+    color: var(--rc-primary-dark);
+    font-weight: 600;
+}
+
+.raw-community .rc-contribution {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+
+    text-align: center;
+}
+
+.raw-community .rc-contribution > strong {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    color: var(--rc-heading);
+}
+
+.raw-community .rc-muted {
+    color: var(--rc-muted);
+    font-size: 12px;
+}
+
+.raw-community .rc-contribution-count {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    margin: 10px 0;
+    padding: 16px 0;
+
+    border-top: 1px solid var(--rc-border);
+    border-bottom: 1px solid var(--rc-border);
+}
+
+.raw-community .rc-contribution-count strong {
+    font-family: Georgia, serif;
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--rc-heading);
+}
+
+.raw-community .rc-contribution-count span {
+    margin-top: 5px;
+    color: var(--rc-muted);
+    font-size: 11px;
+}
+
+.raw-community .rc-literary-note {
+    padding: 18px 14px;
+    text-align: center;
+}
+
+.raw-community .rc-quote-mark {
+    display: block;
+    height: 38px;
+
+    font-family: Georgia, serif;
+    font-size: 60px;
+    line-height: 1;
+
+    color: #c6ad99;
+}
+
+.raw-community .rc-literary-note p {
+    margin-bottom: 14px;
+
+    font-family: Georgia, serif;
+    font-size: 16px;
+    font-style: italic;
+    line-height: 1.6;
+
+    color: #8b7667;
+}
+
+.raw-community .rc-literary-note > span:last-child {
+    color: var(--rc-muted);
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+/* ========================================
+   5. Avatar
+   ======================================== */
+
+.raw-community .rc-avatar {
+    display: block;
+
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+
+    object-fit: cover;
+
+    border: 2px solid #f0e9e2;
+    border-radius: 50%;
+
+    background: var(--rc-sand);
+}
+
+.raw-community .rc-avatar-large {
+    width: 64px;
+    height: 64px;
+    flex-basis: 64px;
+}
+
+/* ========================================
+   6. Post Composer
+   ======================================== */
+
+.raw-community .rc-composer {
+    padding: 24px;
+}
+
+.raw-community .rc-composer-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-bottom: 18px;
+}
+
+.raw-community .rc-composer-heading h2 {
+    font-size: 16px;
+    font-weight: 650;
+    color: var(--rc-heading);
+}
+
+.raw-community .rc-composer-heading p {
+    margin-top: 2px;
+    color: var(--rc-muted);
+    font-size: 12px;
+}
+
+.raw-community textarea {
+    display: block;
+
+    width: 100%;
+    min-height: 100px;
+    padding: 14px 16px;
+
+    resize: vertical;
+
+    border: 1px solid var(--rc-border);
+    border-radius: 11px;
+
+    background: var(--rc-background);
+    color: var(--rc-heading);
+
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.raw-community textarea::placeholder {
+    color: #91877d;
+}
+
+.raw-community textarea:focus {
+    outline: none;
+    border-color: var(--rc-primary);
+    box-shadow: 0 0 0 3px rgba(223, 113, 103, .1);
+}
+
+.raw-community .rc-composer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    margin-top: 14px;
+}
+
+.raw-community .rc-character-count {
+    color: var(--rc-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.raw-community .rc-character-count.is-limit {
+    color: var(--rc-danger);
+}
+
+/* ========================================
+   7. Feed Heading / Toolbar
+   ======================================== */
+
+.raw-community .rc-feed-heading {
+    padding: 2px 2px 0;
+}
+
+.raw-community .rc-feed-heading h2 {
+    margin: 4px 0;
+
+    font-family: Georgia, serif;
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 1.3;
+
+    color: var(--rc-heading);
+}
+
+.raw-community .rc-feed-heading p {
+    color: var(--rc-muted);
+    font-size: 12px;
+}
+
+.raw-community .rc-toolbar {
+    display: flex;
+    align-items: stretch;
+    gap: 9px;
+}
+
+.raw-community .rc-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    flex: 1;
+    min-width: 0;
+    min-height: 43px;
+
+    padding: 0 13px;
+
+    border: 1px solid var(--rc-border);
+    border-radius: 9px;
+
+    background: #ffffff;
+}
+
+.raw-community .rc-search i {
+    flex-shrink: 0;
+    color: var(--rc-muted);
+}
+
+.raw-community .rc-search input {
+    width: 100%;
+    min-width: 0;
+
+    border: none;
+    outline: none;
+
+    background: transparent;
+    color: var(--rc-text);
+    font-size: 13px;
+}
+
+.raw-community .rc-search:focus-within {
+    border-color: var(--rc-primary);
+}
+
+.raw-community .rc-toolbar select {
+    min-width: 115px;
+    max-width: 155px;
+
+    padding: 9px 12px;
+
+    border: 1px solid var(--rc-border);
+    border-radius: 9px;
+
+    background: #ffffff;
+    color: var(--rc-text);
+    font-size: 12px;
+}
+
+.raw-community .rc-search-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    color: var(--rc-muted);
+    font-size: 12px;
+
+    overflow-wrap: anywhere;
+}
+
+.raw-community .rc-search-summary a {
+    flex-shrink: 0;
+    color: var(--rc-primary-dark);
+}
+
+/* ========================================
+   8. Post Cards
+   ======================================== */
+
+.raw-community .rc-post-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.raw-community .rc-post-list:empty {
+    display: none;
+}
+
+.raw-community .rc-post-card {
+    padding: 22px 24px;
+
+    transition:
+        border-color .2s ease,
+        box-shadow .2s ease;
+}
+
+.raw-community .rc-post-card:hover {
+    border-color: #ded2c6;
+    box-shadow:
+        0 5px 18px rgba(73, 58, 51, .06);
+}
+
+.raw-community .rc-post-header,
+.raw-community .rc-post-author,
+.raw-community .rc-author-name {
+    display: flex;
+    align-items: center;
+}
+
+.raw-community .rc-post-header {
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.raw-community .rc-post-author {
+    gap: 11px;
+    min-width: 0;
+}
+
+.raw-community .rc-author-info {
+    min-width: 0;
+}
+
+.raw-community .rc-author-name {
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.raw-community .rc-author-name strong {
+    overflow-wrap: anywhere;
+
+    font-size: 14px;
+    font-weight: 650;
+
+    color: var(--rc-heading);
+}
+
+.raw-community .rc-author-info time {
+    display: block;
+    margin-top: 2px;
+
+    color: var(--rc-muted);
+    font-size: 11px;
+}
+
+.raw-community .rc-owner-label {
+    padding: 1px 7px;
+
+    border-radius: 5px;
+    background: var(--rc-primary-soft);
+
+    color: var(--rc-primary-dark);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.raw-community .rc-post-content {
+    margin: 20px 0;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    color: var(--rc-text);
+    font-size: 15px;
+    line-height: 1.85;
+}
+
+.raw-community .rc-post-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    padding-top: 15px;
+
+    border-top: 1px solid var(--rc-border);
+}
+
+.raw-community .rc-reply-link,
+.raw-community .rc-discussion-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.raw-community .rc-reply-link {
+    color: var(--rc-muted);
+}
+
+.raw-community .rc-reply-link i {
+    color: var(--rc-primary-dark);
+    font-size: 17px;
+}
+
+.raw-community .rc-discussion-link {
+    color: var(--rc-primary-dark);
+    font-weight: 600;
+}
+
+.raw-community .rc-discussion-link:hover,
+.raw-community .rc-reply-link:hover {
+    text-decoration: underline;
+}
+
+/* ========================================
+   9. Post Options Menu
+   ======================================== */
+
+.raw-community .rc-post-menu {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.raw-community .rc-post-menu summary,
+.raw-community .rc-icon-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+
+    border: none;
+    border-radius: 8px;
+
+    list-style: none;
+
+    background: transparent;
+    color: var(--rc-muted);
+
+    cursor: pointer;
+}
+
+.raw-community .rc-post-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.raw-community .rc-post-menu summary:hover,
+.raw-community .rc-icon-button:hover {
+    background: var(--rc-background);
+}
+
+.raw-community .rc-menu-content {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 20;
+
+    min-width: 165px;
+    padding: 6px;
+
+    border: 1px solid var(--rc-border);
+    border-radius: 10px;
+
+    background: #ffffff;
+    box-shadow:
+        0 8px 24px rgba(73, 58, 51, .12);
+}
+
+.raw-community .rc-menu-content button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    width: 100%;
+    padding: 10px;
+
+    border: none;
+    border-radius: 6px;
+
+    background: transparent;
+    color: var(--rc-text);
+
+    font-size: 12px;
+    text-align: left;
+}
+
+.raw-community .rc-menu-content button:hover {
+    background: var(--rc-background);
+}
+
+.raw-community .rc-menu-content .rc-menu-danger {
+    color: var(--rc-danger);
+}
+
+/* ========================================
+   10. Right Sidebar
+   ======================================== */
+
+.raw-community .rc-right-sidebar h2 {
+    font-family: Georgia, serif;
+    font-size: 19px;
+    font-weight: 400;
+    line-height: 1.4;
+
+    color: var(--rc-heading);
+}
+
+.raw-community .rc-panel-description {
+    margin: 6px 0 16px;
+
+    color: var(--rc-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.raw-community .rc-stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    padding: 12px 0;
+
+    border-bottom: 1px solid var(--rc-border);
+}
+
+.raw-community .rc-stat-row:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.raw-community .rc-stat-row > span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    color: var(--rc-muted);
+    font-size: 12px;
+}
+
+.raw-community .rc-stat-row i {
+    color: var(--rc-primary-dark);
+    font-size: 15px;
+}
+
+.raw-community .rc-stat-row strong {
+    font-size: 16px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+
+    color: var(--rc-heading);
+}
+
+.raw-community .rc-sidebar-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.raw-community .rc-sidebar-heading i {
+    color: var(--rc-primary-dark);
+    font-size: 16px;
+}
+
+.raw-community .rc-trending-item {
+    display: block;
+
+    padding: 14px 0;
+
+    border-bottom: 1px solid var(--rc-border);
+}
+
+.raw-community .rc-trending-content {
+    display: -webkit-box;
+
+    overflow: hidden;
+    overflow-wrap: anywhere;
+
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+
+    color: var(--rc-heading);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.65;
+}
+
+.raw-community .rc-trending-item:hover
+.rc-trending-content {
+    color: var(--rc-primary-dark);
+}
+
+.raw-community .rc-trending-meta {
+    display: block;
+    margin-top: 7px;
+
+    color: var(--rc-muted);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.raw-community .rc-trending > .rc-text-link {
+    margin-top: 16px;
+}
+
+.raw-community .rc-member-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 12px 0;
+
+    border-bottom: 1px solid var(--rc-border);
+}
+
+.raw-community .rc-member-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.raw-community .rc-member-row .rc-avatar {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+}
+
+.raw-community .rc-member-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.raw-community .rc-member-info strong {
+    display: block;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    color: var(--rc-heading);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.raw-community .rc-member-info > span {
+    display: block;
+    margin-top: 2px;
+
+    color: var(--rc-muted);
+    font-size: 10px;
+}
+
+.raw-community .rc-member-score {
+    padding: 4px 8px;
+
+    border-radius: 7px;
+    background: #edf0e9;
+
+    color: #56664f;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.raw-community .rc-sidebar-empty {
+    color: var(--rc-muted);
+    font-size: 12px;
+}
+
+.raw-community .rc-sidebar-footer {
+    padding: 4px 10px;
+
+    color: var(--rc-muted);
+    font-size: 11px;
+}
+
+.raw-community .rc-sidebar-footer p {
+    margin-top: 5px;
+    line-height: 1.7;
+}
+
+/* ========================================
+   11. Pagination
+   ======================================== */
+
+.raw-community .rc-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+
+    padding: 12px 0;
+}
+
+.raw-community .rc-pagination a,
+.raw-community .rc-pagination span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 36px;
+    height: 36px;
+    padding: 0 8px;
+
+    border-radius: 8px;
+
+    color: var(--rc-muted);
+    font-size: 12px;
+}
+
+.raw-community .rc-pagination a {
+    border: 1px solid var(--rc-border);
+    background: #ffffff;
+}
+
+.raw-community .rc-pagination a:hover {
+    border-color: var(--rc-primary);
+    color: var(--rc-primary-dark);
+}
+
+.raw-community .rc-pagination a.is-current {
+    background: #bd5b52;
+    border-color: #bd5b52;
+    color: #ffffff;
+}
+
+/* ========================================
+   12. Empty State
+   ======================================== */
+
+.raw-community .rc-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+
+    padding: 46px 20px;
+    text-align: center;
+}
+
+.raw-community .rc-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 66px;
+    height: 66px;
+
+    border-radius: 50%;
+
+    background: var(--rc-primary-soft);
+    color: var(--rc-primary-dark);
+
+    font-size: 26px;
+}
+
+.raw-community .rc-empty-state h3 {
+    font-family: Georgia, serif;
+    font-size: 23px;
+    font-weight: 400;
+
+    color: var(--rc-heading);
+}
+
+.raw-community .rc-empty-state p {
+    max-width: 300px;
+
+    color: var(--rc-muted);
+    font-size: 13px;
+}
+
+.raw-community .rc-empty-state .rc-button {
+    margin-top: 8px;
+}
+
+/* ========================================
+   13. Dialog
+   ======================================== */
+
+.raw-community .rc-dialog {
+    width: min(520px, calc(100% - 32px));
+    max-height: calc(100vh - 40px);
+
+    margin: auto;
+    padding: 26px;
+
+    overflow: auto;
+
+    border: 1px solid var(--rc-border);
+    border-radius: 18px;
+
+    background: #ffffff;
+    color: var(--rc-text);
+
+    box-shadow:
+        0 20px 80px rgba(73, 58, 51, .2);
+}
+
+.raw-community .rc-dialog::backdrop {
+    background: rgba(48, 38, 32, .48);
+    backdrop-filter: blur(3px);
+}
+
+.raw-community .rc-dialog-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    margin-bottom: 12px;
+}
+
+.raw-community .rc-dialog-heading h2 {
+    font-family: Georgia, serif;
+    font-size: 25px;
+    font-weight: 400;
+
+    color: var(--rc-heading);
+}
+
+.raw-community #rcDialogDescription {
+    margin-bottom: 18px;
+    font-size: 13px;
+}
+
+.raw-community #rcDialogEditor
+.rc-character-count {
+    display: block;
+    margin-top: 8px;
+    text-align: right;
+}
+
+.raw-community .rc-dialog-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+
+    margin-top: 22px;
+}
+
+.raw-community .rc-form-error {
+    margin-top: 12px;
+    padding: 10px 12px;
+
+    border: 1px solid #efd0ce;
+    border-radius: 8px;
+
+    background: #fff2f1;
+    color: var(--rc-danger);
+
+    font-size: 12px;
+}
+
+.raw-community .rc-announcement {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1100;
+
+    max-width: min(360px, calc(100% - 48px));
+    padding: 14px 18px;
+
+    border: 1px solid var(--rc-border);
+    border-radius: 12px;
+
+    background: #ffffff;
+    color: var(--rc-heading);
+
+    box-shadow:
+        0 8px 32px rgba(73, 58, 51, .15);
+}
+
+.raw-community .rc-visually-hidden {
+    position: absolute;
+
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+
+    border: 0;
+}
+
+/* ========================================
+   14. Responsive Design
+   ======================================== */
+
+@media (max-width: 1250px) {
+
+    .raw-community .rc-layout {
+        grid-template-columns:
+            180px minmax(0, 1fr) 250px;
+
+        gap: 18px;
+    }
+
+    .raw-community .rc-panel {
+        padding: 18px;
+    }
+
+    .raw-community .rc-navigation {
+        padding: 14px 8px;
+    }
+}
+
+@media (max-width: 1050px) {
+
+    .raw-community .rc-layout {
+        grid-template-columns:
+            minmax(0, 1fr) 260px;
+    }
+
+    .raw-community .rc-left-sidebar {
+        grid-column: 1 / -1;
+    }
+
+    .raw-community .rc-navigation nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .raw-community .rc-navigation .rc-section-label,
+    .raw-community .rc-contribution,
+    .raw-community .rc-literary-note {
+        display: none;
+    }
+
+    .raw-community .rc-nav-link {
+        flex: 1;
+        justify-content: center;
+        white-space: nowrap;
+    }
+
+    .raw-community .rc-hero {
+        padding: 30px;
+    }
+}
+
+@media (max-width: 760px) {
+
+    .raw-community {
+        padding: 18px 14px 40px;
+    }
+
+    .raw-community .rc-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .raw-community .rc-hero {
+        min-height: 250px;
+        margin-bottom: 18px;
+        padding: 26px 22px;
+    }
+
+    .raw-community .rc-hero-art {
+        position: absolute;
+        right: -35px;
+        bottom: -12px;
+
+        width: 200px;
+        min-width: 0;
+
+        opacity: .18;
+        pointer-events: none;
+    }
+
+    .raw-community .rc-hero h1 {
+        font-size: 34px;
+    }
+
+    .raw-community .rc-hero p {
+        max-width: 330px;
+        font-size: 13px;
+    }
+
+    .raw-community .rc-navigation {
+        padding: 8px;
+    }
+
+    .raw-community .rc-navigation nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+    }
+
+    .raw-community .rc-nav-link {
+        justify-content: flex-start;
+        padding: 10px;
+        font-size: 12px;
+    }
+
+    .raw-community .rc-right-sidebar {
+        margin-top: 12px;
+    }
+
+    .raw-community .rc-post-card,
+    .raw-community .rc-composer {
+        padding: 18px;
+    }
+
+    .raw-community .rc-post-content {
+        font-size: 14px;
+    }
+
+    .raw-community .rc-feed-heading h2 {
+        font-size: 26px;
+    }
+}
+
+@media (max-width: 420px) {
+
+    .raw-community .rc-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .raw-community .rc-search {
+        flex: 1 0 100%;
+    }
+
+    .raw-community .rc-toolbar select {
+        flex: 1;
+        max-width: none;
+    }
+
+    .raw-community .rc-post-footer {
+        gap: 10px;
+    }
+
+    .raw-community .rc-discussion-link {
+        font-size: 11px;
+    }
+
+    .raw-community .rc-hero h1 {
+        font-size: 30px;
+    }
+
+    .raw-community .rc-dialog {
+        padding: 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .raw-community *,
+    .raw-community *::before,
+    .raw-community *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+    }
+}

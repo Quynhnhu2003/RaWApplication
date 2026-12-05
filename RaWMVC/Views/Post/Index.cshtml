@@ -1,0 +1,744 @@
+
+@model RaWMVC.ViewModels.CommunityPageViewModel
+
+@{
+    ViewData["Title"] = "Community";
+
+    var startPage = Math.Max(1, Model.CurrentPage - 2);
+    var endPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+
+    var feedTitle = Model.Filter switch
+    {
+        "following" => "Following",
+        "mine" => "My discussions",
+        _ when Model.Sort == "popular" => "Most discussed",
+        _ => "Community feed"
+    };
+}
+
+<link rel="stylesheet"
+      href="~/assets/css/community.css"
+      asp-append-version="true" />
+
+<main id="rawCommunityPage"
+      class="raw-community"
+      data-create-url="@Url.Action("Create", "Post")"
+      data-edit-url="@Url.Action("Edit", "Post")"
+      data-delete-url="@Url.Action("Delete", "Post")"
+      data-index-url="@Url.Action("Index", "Post")"
+      data-avatar-fallback="@Url.Content("~/assets/img/default_avatar.jpg")">
+
+    <div id="rawCommunityToken" hidden>
+        @Html.AntiForgeryToken()
+    </div>
+
+    <div class="rc-container">
+
+        <!-- Three-column layout -->
+        <div class="rc-layout">
+
+            <!-- LEFT SIDEBAR -->
+            <aside class="rc-left-sidebar">
+
+                <section class="rc-panel rc-navigation">
+
+                    <span class="rc-section-label">
+                        YOUR COMMUNITY
+                    </span>
+
+                    <div aria-label="Community filters">
+
+                        <a asp-controller="Post"
+                           asp-action="Index"
+                           asp-route-filter="all"
+                           asp-route-sort="latest"
+                           class="rc-nav-link @(Model.Filter == "all" && Model.Sort != "popular" ? "is-active" : "")">
+
+                            <i class="bi bi-chat-square-text"
+                               aria-hidden="true"></i>
+
+                            <span>All discussions</span>
+
+                        </a>
+
+                        <a asp-controller="Post"
+                           asp-action="Index"
+                           asp-route-filter="following"
+                           asp-route-sort="latest"
+                           class="rc-nav-link @(Model.Filter == "following" ? "is-active" : "")">
+
+                            <i class="bi bi-people"
+                               aria-hidden="true"></i>
+
+                            <span>Following</span>
+
+                        </a>
+
+                        <a asp-controller="Post"
+                           asp-action="Index"
+                           asp-route-filter="mine"
+                           asp-route-sort="latest"
+                           class="rc-nav-link @(Model.Filter == "mine" ? "is-active" : "")">
+
+                            <i class="bi bi-pencil-square"
+                               aria-hidden="true"></i>
+
+                            <span>My posts</span>
+
+                        </a>
+
+                        <a asp-controller="Post"
+                           asp-action="Index"
+                           asp-route-filter="all"
+                           asp-route-sort="popular"
+                           class="rc-nav-link @(Model.Filter == "all" && Model.Sort == "popular" ? "is-active" : "")">
+
+                            <i class="bi bi-graph-up-arrow"
+                               aria-hidden="true"></i>
+
+                            <span>Most discussed</span>
+
+                        </a>
+
+                    </div>
+
+                </section>
+
+                <section class="rc-panel rc-contribution">
+
+                    <img src="@Url.Content(Model.CurrentUserAvatar)"
+                         class="rc-avatar rc-avatar-large"
+                         alt=""
+                         data-community-avatar />
+
+                    <strong>@Model.CurrentUsername</strong>
+
+                    <span class="rc-muted">
+                        Community member
+                    </span>
+
+                    <div class="rc-contribution-count">
+
+                        <strong>@Model.MyPostCount.ToString("N0")</strong>
+
+                        <span>Posts shared</span>
+
+                    </div>
+
+                    <a asp-controller="Post"
+                       asp-action="Index"
+                       asp-route-filter="mine"
+                       class="rc-text-link">
+                        View my contributions
+                        <span aria-hidden="true">→</span>
+                    </a>
+
+                </section>
+
+                <section class="rc-literary-note">
+
+                    <span class="rc-quote-mark">“</span>
+
+                    <p>
+                        Behind every great story
+                        is someone willing to share it.
+                    </p>
+
+                    <span>Read. Write. Connect.</span>
+
+                </section>
+
+            </aside>
+
+            <!-- CENTER FEED -->
+            <section class="rc-feed">
+
+                <!-- Post Composer -->
+                <section class="rc-panel rc-composer"
+                         id="rcComposer">
+
+                    <div class="rc-composer-heading">
+
+                        <img src="@Url.Content(Model.CurrentUserAvatar)"
+                             class="rc-avatar"
+                             alt=""
+                             data-community-avatar />
+
+                        <div>
+
+                            <h2>Share your thoughts</h2>
+
+                            <p>
+                                What's inspiring you today,
+                                @Model.CurrentUsername?
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <form id="rcCreatePostForm">
+
+                        <label for="rcPostContent"
+                               class="rc-visually-hidden">
+                            Post content
+                        </label>
+
+                        <textarea id="rcPostContent"
+                                  name="content"
+                                  maxlength="1000"
+                                  rows="4"
+                                  required
+                                  placeholder="What are you reading or writing today?"></textarea>
+
+                        <div id="rcCreateError"
+                             class="rc-form-error"
+                             role="alert"
+                             hidden></div>
+
+                        <div class="rc-composer-footer">
+
+                            <span class="rc-character-count"
+                                  id="rcPostCounter">
+                                0 / 1000
+                            </span>
+
+                            <button type="submit"
+                                    class="rc-button rc-button-primary"
+                                    id="rcPublishButton">
+
+                                <i class="bi bi-send"
+                                   aria-hidden="true"></i>
+
+                                Publish post
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </section>
+
+                <!-- Feed heading -->
+                <div class="rc-feed-heading">
+
+                    <div>
+
+                        <span class="rc-section-label">
+                            THE CONVERSATION
+                        </span>
+
+                        <h2>@feedTitle</h2>
+
+                        <p>
+                            @Model.TotalFilteredPosts.ToString("N0")
+                            discussions
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <!-- Search and Sort -->
+                <form asp-controller="Post"
+                      asp-action="Index"
+                      method="get"
+                      class="rc-toolbar">
+
+                    <input type="hidden"
+                           name="filter"
+                           value="@Model.Filter" />
+
+                    <div class="rc-search">
+
+                        <i class="bi bi-search"
+                           aria-hidden="true"></i>
+
+                        <input type="search"
+                               name="search"
+                               value="@Model.Search"
+                               maxlength="100"
+                               aria-label="Search discussions"
+                               placeholder="Search discussions..." />
+
+                    </div>
+
+                    <select name="sort"
+                            aria-label="Sort discussions"
+                            id="rcSort">
+
+                        <option value="latest"
+                                selected="@(Model.Sort == "latest")">
+                            Latest
+                        </option>
+
+                        <option value="oldest"
+                                selected="@(Model.Sort == "oldest")">
+                            Oldest
+                        </option>
+
+                        <option value="popular"
+                                selected="@(Model.Sort == "popular")">
+                            Most discussed
+                        </option>
+
+                    </select>
+
+                    <button type="submit"
+                            class="rc-button rc-button-secondary">
+                        Search
+                    </button>
+
+                </form>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Search))
+                {
+                    <div class="rc-search-summary">
+
+                        <span>
+                            Results for “@Model.Search”
+                        </span>
+
+                        <a asp-controller="Post"
+                           asp-action="Index"
+                           asp-route-filter="@Model.Filter"
+                           asp-route-sort="@Model.Sort">
+                            Clear search
+                        </a>
+
+                    </div>
+                }
+
+                <!-- Post Cards -->
+                <div class="rc-post-list"
+                     id="rcPostList">
+
+                    @foreach (var post in Model.Posts)
+                    {
+                        <partial name="_PostCard"
+                                 model="post" />
+                    }
+
+                </div>
+
+                @if (Model.Posts.Count == 0)
+                {
+                    <section class="rc-panel rc-empty-state">
+
+                        <div class="rc-empty-icon">
+                            <i class="bi bi-chat-square-text"
+                               aria-hidden="true"></i>
+                        </div>
+
+                        <h3>No discussions yet</h3>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Search))
+                        {
+                            <p>
+                                Try searching for a different
+                                keyword.
+                            </p>
+
+                            <a asp-controller="Post"
+                               asp-action="Index"
+                               asp-route-filter="@Model.Filter"
+                               asp-route-sort="@Model.Sort"
+                               class="rc-button rc-button-secondary">
+                                Clear search
+                            </a>
+                        }
+                        else if (Model.Filter == "following")
+                        {
+                            <p>
+                                Posts from people you follow
+                                will appear here.
+                            </p>
+
+                            <a asp-controller="Post"
+                               asp-action="Index"
+                               class="rc-button rc-button-secondary">
+                                Explore discussions
+                            </a>
+                        }
+                        else
+                        {
+                            <p>
+                                Every conversation begins
+                                with a single thought.
+                            </p>
+
+                            <button type="button"
+                                    class="rc-button rc-button-primary"
+                                    data-focus-composer>
+                                Write a post
+                            </button>
+                        }
+
+                    </section>
+                }
+
+                <!-- Pagination -->
+                @if (Model.TotalPages > 1)
+                {
+                    <div class="rc-pagination"
+                         aria-label="Community pagination">
+
+                        @if (Model.HasPreviousPage)
+                        {
+                            <a asp-controller="Post"
+                               asp-action="Index"
+                               asp-route-page="@(Model.CurrentPage - 1)"
+                               asp-route-search="@Model.Search"
+                               asp-route-filter="@Model.Filter"
+                               asp-route-sort="@Model.Sort"
+                               aria-label="Previous page">
+                                <i class="bi bi-chevron-left"
+                                   aria-hidden="true"></i>
+                            </a>
+                        }
+
+                        @if (startPage > 1)
+                        {
+                            <a asp-controller="Post"
+                               asp-action="Index"
+                               asp-route-page="1"
+                               asp-route-search="@Model.Search"
+                               asp-route-filter="@Model.Filter"
+                               asp-route-sort="@Model.Sort">
+                                1
+                            </a>
+
+                            @if (startPage > 2)
+                            {
+                                <span>…</span>
+                            }
+                        }
+
+                        @for (int pageNumber = startPage;
+                              pageNumber <= endPage;
+                              pageNumber++)
+                        {
+                            <a asp-controller="Post"
+                               asp-action="Index"
+                               asp-route-page="@pageNumber"
+                               asp-route-search="@Model.Search"
+                               asp-route-filter="@Model.Filter"
+                               asp-route-sort="@Model.Sort"
+                               aria-current="@(pageNumber == Model.CurrentPage ? "page" : null)"
+                               class="@(pageNumber == Model.CurrentPage ? "is-current" : "")">
+                                @pageNumber
+                            </a>
+                        }
+
+                        @if (endPage < Model.TotalPages)
+                        {
+                            @if (endPage < Model.TotalPages - 1)
+                            {
+                                <span>…</span>
+                            }
+
+                            <a asp-controller="Post"
+                               asp-action="Index"
+                               asp-route-page="@Model.TotalPages"
+                               asp-route-search="@Model.Search"
+                               asp-route-filter="@Model.Filter"
+                               asp-route-sort="@Model.Sort">
+                                @Model.TotalPages
+                            </a>
+                        }
+
+                        @if (Model.HasNextPage)
+                        {
+                            <a asp-controller="Post"
+                               asp-action="Index"
+                               asp-route-page="@(Model.CurrentPage + 1)"
+                               asp-route-search="@Model.Search"
+                               asp-route-filter="@Model.Filter"
+                               asp-route-sort="@Model.Sort"
+                               aria-label="Next page">
+                                <i class="bi bi-chevron-right"
+                                   aria-hidden="true"></i>
+                            </a>
+                        }
+
+                    </div>
+                }
+
+            </section>
+
+            <!-- RIGHT SIDEBAR -->
+            <aside class="rc-right-sidebar">
+
+                <!-- Community Statistics -->
+                <section class="rc-panel rc-statistics">
+
+                    <h2>Our community</h2>
+
+                    <p class="rc-panel-description">
+                        Growing together, one story at a time.
+                    </p>
+
+                    <div class="rc-stat-row">
+
+                        <span>
+                            <i class="bi bi-people"
+                               aria-hidden="true"></i>
+                            Members
+                        </span>
+
+                        <strong>
+                            @Model.TotalMembers.ToString("N0")
+                        </strong>
+
+                    </div>
+
+                    <div class="rc-stat-row">
+
+                        <span>
+                            <i class="bi bi-chat-square-text"
+                               aria-hidden="true"></i>
+                            Discussions
+                        </span>
+
+                        <strong>
+                            @Model.TotalPosts.ToString("N0")
+                        </strong>
+
+                    </div>
+
+                    <div class="rc-stat-row">
+
+                        <span>
+                            <i class="bi bi-chat-dots"
+                               aria-hidden="true"></i>
+                            Replies
+                        </span>
+
+                        <strong>
+                            @Model.TotalReplies.ToString("N0")
+                        </strong>
+
+                    </div>
+
+                    <div class="rc-stat-row">
+
+                        <span>
+                            <i class="bi bi-person-check"
+                               aria-hidden="true"></i>
+                            Contributors
+                        </span>
+
+                        <strong>
+                            @Model.ActiveContributors.ToString("N0")
+                        </strong>
+
+                    </div>
+
+                </section>
+
+                <!-- Trending Discussions -->
+                <section class="rc-panel rc-trending">
+
+                    <div class="rc-sidebar-heading">
+
+                        <h2>Trending discussions</h2>
+
+                        <i class="bi bi-graph-up-arrow"
+                           aria-hidden="true"></i>
+
+                    </div>
+
+                    <p class="rc-panel-description">
+                        Popular posts in the last
+                        @Model.ActivityWindowDays days
+                    </p>
+
+                    @if (Model.TrendingPosts.Count == 0)
+                    {
+                        <p class="rc-sidebar-empty">
+                            No trending discussions yet.
+                        </p>
+                    }
+
+                    @foreach (var post in Model.TrendingPosts)
+                    {
+                        <a asp-controller="Post"
+                           asp-action="Detail"
+                           asp-route-idPost="@post.PostId"
+                           class="rc-trending-item">
+
+                            <strong class="rc-trending-content">
+                                @post.PostContent
+                            </strong>
+
+                            <span class="rc-trending-meta">
+                                @post.Username ·
+                                @post.ReplyCount replies
+                            </span>
+
+                        </a>
+                    }
+
+                    <a asp-controller="Post"
+                       asp-action="Index"
+                       asp-route-filter="all"
+                       asp-route-sort="popular"
+                       class="rc-text-link">
+
+                        Explore popular discussions
+                        <span aria-hidden="true">→</span>
+
+                    </a>
+
+                </section>
+
+                <!-- Active Members -->
+                <section class="rc-panel rc-members">
+
+                    <div class="rc-sidebar-heading">
+
+                        <h2>Active members</h2>
+
+                        <i class="bi bi-stars"
+                           aria-hidden="true"></i>
+
+                    </div>
+
+                    <p class="rc-panel-description">
+                        Top contributors in the last
+                        @Model.ActivityWindowDays days
+                    </p>
+
+                    @if (Model.ActiveMembers.Count == 0)
+                    {
+                        <p class="rc-sidebar-empty">
+                            No recent activity yet.
+                        </p>
+                    }
+
+                    @foreach (var member in Model.ActiveMembers)
+                    {
+                        <div class="rc-member-row">
+
+                            <img src="@Url.Content(member.ProfilePicture)"
+                                 class="rc-avatar"
+                                 alt=""
+                                 data-community-avatar />
+
+                            <div class="rc-member-info">
+
+                                <strong>@member.Username</strong>
+
+                                <span>
+                                    @member.PostCount posts ·
+                                    @member.ReplyCount replies
+                                </span>
+
+                            </div>
+
+                            <span class="rc-member-score"
+                                  title="Activity score">
+                                @member.ActivityScore
+                            </span>
+
+                        </div>
+                    }
+
+                </section>
+
+                <div class="rc-sidebar-footer">
+
+                    <span>RaW — Read and Write</span>
+
+                    <p>
+                        A little more connection.
+                        A little more inspiration.
+                    </p>
+
+                </div>
+
+            </aside>
+
+        </div>
+
+    </div>
+
+    <!-- Shared Edit / Delete Dialog -->
+    <dialog id="rcPostDialog"
+            class="rc-dialog"
+            aria-labelledby="rcDialogTitle">
+
+        <form id="rcDialogForm">
+
+            <div class="rc-dialog-heading">
+
+                <h2 id="rcDialogTitle">Edit post</h2>
+
+                <button type="button"
+                        class="rc-icon-button"
+                        data-close-dialog
+                        aria-label="Close dialog">
+                    <i class="bi bi-x-lg"
+                       aria-hidden="true"></i>
+                </button>
+
+            </div>
+
+            <p id="rcDialogDescription"
+               class="rc-muted"></p>
+
+            <div id="rcDialogEditor">
+
+                <label for="rcDialogContent"
+                       class="rc-visually-hidden">
+                    Updated post content
+                </label>
+
+                <textarea id="rcDialogContent"
+                          maxlength="1000"
+                          rows="6"></textarea>
+
+                <span id="rcDialogCounter"
+                      class="rc-character-count">
+                    0 / 1000
+                </span>
+
+            </div>
+
+            <div id="rcDialogError"
+                 class="rc-form-error"
+                 role="alert"
+                 hidden></div>
+
+            <div class="rc-dialog-footer">
+
+                <button type="button"
+                        class="rc-button rc-button-secondary"
+                        data-close-dialog>
+                    Cancel
+                </button>
+
+                <button type="submit"
+                        id="rcDialogSubmit"
+                        class="rc-button rc-button-primary">
+                    Save changes
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+
+    <div id="rcAnnouncement"
+         class="rc-announcement"
+         role="status"
+         aria-live="polite"
+         hidden></div>
+
+</main>
+
+<script src="~/assets/js/community.js"
+        asp-append-version="true"
+        defer></script>

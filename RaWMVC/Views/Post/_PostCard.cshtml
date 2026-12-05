@@ -1,0 +1,125 @@
+@model RaWMVC.ViewModels.PostViewModel
+
+<article class="rc-panel rc-post-card"
+         data-post-card
+         data-post-id="@Model.PostId">
+
+    <header class="rc-post-header">
+
+        <div class="rc-post-author">
+
+            <a asp-controller="Profile" asp-action="Index" asp-route-userId="@Model.UserId" aria-label="@Model.Username">
+            <img src="@Url.Content(Model.ProfilePicture)"
+                 class="rc-avatar"
+                 alt=""
+                 loading="lazy"
+                 data-community-avatar />
+            </a>
+
+            <div class="rc-author-info">
+
+                <div class="rc-author-name">
+
+                    <strong><a asp-controller="Profile" asp-action="Index" asp-route-userId="@Model.UserId" style="color:inherit;text-decoration:none">@Model.Username</a></strong>
+
+                    @if (Model.IsOwner)
+                    {
+                        <span class="rc-owner-label">
+                            You
+                        </span>
+                    }
+
+                </div>
+
+                <time datetime="@Model.CreateOn.ToString("yyyy-MM-ddTHH:mm:ss")"
+                      data-community-time>
+
+                    @Model.CreateOn.ToString("dd MMM yyyy, HH:mm")
+
+                </time>
+
+            </div>
+
+        </div>
+
+        @if (Model.CanEdit || Model.CanDelete)
+        {
+            <details class="rc-post-menu">
+
+                <summary aria-label="Post options">
+
+                    <i class="bi bi-three-dots"
+                       aria-hidden="true"></i>
+
+                </summary>
+
+                <div class="rc-menu-content">
+
+                    @if (Model.CanEdit)
+                    {
+                        <button type="button"
+                                data-edit-post>
+
+                            <i class="bi bi-pencil"
+                               aria-hidden="true"></i>
+
+                            Edit post
+
+                        </button>
+                    }
+
+                    @if (Model.CanDelete)
+                    {
+                        <button type="button"
+                                class="rc-menu-danger"
+                                data-delete-post>
+
+                            <i class="bi bi-trash"
+                               aria-hidden="true"></i>
+
+                            Delete post
+
+                        </button>
+                    }
+
+                </div>
+
+            </details>
+        }
+
+    </header>
+
+    <div class="rc-post-content"
+         data-post-content>@Model.PostContent</div>
+
+    <div class="rc-post-footer">
+
+        <a asp-controller="Post"
+           asp-action="Detail"
+           asp-route-idPost="@Model.PostId"
+           class="rc-reply-link">
+
+            <i class="bi bi-chat-dots"
+               aria-hidden="true"></i>
+
+            <span>
+                @Model.ReplyCount
+                @(Model.ReplyCount == 1 ? "reply" : "replies")
+            </span>
+
+        </a>
+
+        <a asp-controller="Post"
+           asp-action="Detail"
+           asp-route-idPost="@Model.PostId"
+           class="rc-discussion-link">
+
+            Join discussion
+
+            <span aria-hidden="true">→</span>
+
+        </a>
+
+    </div>
+
+</article>

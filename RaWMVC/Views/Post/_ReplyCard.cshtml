@@ -1,0 +1,15 @@
+@model RaWMVC.ViewModels.ReplyViewModel
+<article class="rd-card rd-reply" data-reply-card data-reply-id="@Model.ReplyId" data-post-id="@Model.PostId">
+    <header class="rd-author">
+        <a asp-controller="Profile" asp-action="Index" asp-route-userId="@Model.UserId"><img src="@Url.Content(Model.ProfilePicture)" alt="@Model.Username" data-rd-avatar /></a>
+        <div><a asp-controller="Profile" asp-action="Index" asp-route-userId="@Model.UserId"><strong>@Model.Username</strong></a>
+            @if (Model.IsOwner) { <small> · You</small> }
+            <time datetime="@Model.CreateAt.ToString("s")">@Model.CreateAt.ToString("dd MMM yyyy, HH:mm")</time>
+        </div>
+    </header>
+    <p class="rd-content" data-rd-content>@Model.ReplyContent</p>
+    <div class="rd-actions">
+        @if (Model.CanEdit) { <button type="button" data-rd-action="edit-reply">Edit reply</button> }
+        @if (Model.CanDelete) { <button type="button" data-rd-action="delete-reply">Delete reply</button> }
+    </div>
+</article>

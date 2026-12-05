@@ -1,0 +1,16 @@
+@model RaWMVC.ViewModels.PostViewModel
+<article class="rd-card" data-rd-post data-post-id="@Model.PostId">
+    <header class="rd-author">
+        <a asp-controller="Profile" asp-action="Index" asp-route-userId="@Model.UserId"><img src="@Url.Content(Model.ProfilePicture)" alt="@Model.Username" data-rd-avatar /></a>
+        <div><a asp-controller="Profile" asp-action="Index" asp-route-userId="@Model.UserId"><strong>@Model.Username</strong></a>
+            @if (Model.IsOwner) { <small> · You</small> }
+            <time datetime="@Model.CreateOn.ToString("s")">@Model.CreateOn.ToString("dd MMM yyyy, HH:mm")</time>
+        </div>
+    </header>
+    <p class="rd-content" data-rd-content>@Model.PostContent</p>
+    <div class="rd-actions">
+        <a asp-controller="Post" asp-action="Detail" asp-route-idPost="@Model.PostId"><i class="fa-regular fa-comment"></i> @Model.ReplyCount @(Model.ReplyCount == 1 ? "reply" : "replies")</a>
+        @if (Model.CanEdit) { <button type="button" data-rd-action="edit-post">Edit post</button> }
+        @if (Model.CanDelete) { <button type="button" data-rd-action="delete-post">Delete post</button> }
+    </div>
+</article>

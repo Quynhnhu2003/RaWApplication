@@ -98,27 +98,10 @@ namespace RaWMVC.Controllers
                         Name = rl.Name,
                     }).ToListAsync(),
                 Follows = followViewModels,
-                Posts = await _context.Posts
-                    .Where(p => p.UserId == userId)
-                    .Select(p => new PostViewModel
-                    {
-                        PostId = p.PostId,
-                        Username = profileUser.UserName,
-                        ProfilePicture = profileUser.ProfilePicture,
-                        PostContent = p.PostContent,
-                        CreateOn = p.CreateOn,
-                        Replies = _context.Replies
-                            .Where(r => r.PostId == p.PostId)
-                            .Select(r => new ReplyViewModel
-                            {
-                                ReplyId = r.ReplyId,
-                                Username = r.Username,
-                                ReplyContent = r.ReplyContent,
-                                CreateAt = r.CreateAt,
-                                PostId = p.PostId,
-                                ProfilePicture = r.ProfilePicture
-                            }).ToList()
-                    }).ToListAsync(),
+                Posts = await GetProfilePostsAsync(
+                    profileUser.Id,
+                    currentUser.Id,
+                    User.IsInRole("Admintrator")),
             };
 
             return View(model);
@@ -181,6 +164,159 @@ namespace RaWMVC.Controllers
                 .ToListAsync();
 
             return users;
+        }
+
+
+        private async Task<List<PostViewModel>> GetProfilePostsAsync(
+            string profileUserId,
+            string currentUserId,
+            bool isAdmin)
+        {
+            const string defaultAvatar =
+                "/assets/img/default_avatar.jpg";
+
+            var posts = await _context.Posts
+                .AsNoTracking()
+                .Where(p => p.UserId == profileUserId)
+                .OrderByDescending(p => p.CreateOn)
+                .ThenBy(p => p.PostId)
+                .Select(p => new PostViewModel
+                {
+                    PostId = p.PostId,
+
+                    UserId = p.UserId,
+
+                    Username = p.Username,
+
+                    ProfilePicture = p.ProfilePicture,
+
+                    PostContent = p.PostContent,
+
+                    CreateOn = p.CreateOn,
+
+                    ReplyCount = p.Replies.Count,
+
+                    Replies = p.Replies
+                        .OrderBy(r => r.CreateAt)
+                        .ThenBy(r => r.ReplyId)
+                        .Select(r => new ReplyViewModel
+                        {
+                            ReplyId = r.ReplyId,
+
+                            PostId = r.PostId,
+
+                            UserId = r.UserId,
+
+                            Username = r.Username,
+
+                            ProfilePicture = r.ProfilePicture,
+
+                            ReplyContent = r.ReplyContent,
+
+                            CreateAt = r.CreateAt
+                        })
+                        .ToList()
+                })
+                .ToListAsync();
+
+            if (posts.Count == 0)
+            {
+                return posts;
+            }
+
+            var userIds = posts
+                .Select(p => p.UserId)
+                .Concat(
+                    posts.SelectMany(p =>
+                        p.Replies.Select(r => r.UserId)))
+                .Where(id =>
+                    !string.IsNullOrWhiteSpace(id))
+                .Select(id => id.ToUpperInvariant())
+                .Distinct()
+                .ToList();
+
+            var users = await _userManager.Users
+                .AsNoTracking()
+                .Where(u =>
+                    userIds.Contains(u.Id.ToUpper()))
+                .Select(u => new
+                {
+                    u.Id,
+                    u.UserName,
+                    u.ProfilePicture
+                })
+                .ToListAsync();
+
+            var usersById = users.ToDictionary(
+                u => u.Id,
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var post in posts)
+            {
+                // Update author information.
+                if (usersById.TryGetValue(
+                        post.UserId,
+                        out var author))
+                {
+                    post.Username =
+                        author.UserName ?? post.Username;
+
+                    post.ProfilePicture =
+                        author.ProfilePicture ?? defaultAvatar;
+                }
+
+                if (string.IsNullOrWhiteSpace(
+                        post.ProfilePicture))
+                {
+                    post.ProfilePicture = defaultAvatar;
+                }
+
+                // Post permissions
+                post.IsOwner = string.Equals(
+                    post.UserId,
+                    currentUserId,
+                    StringComparison.OrdinalIgnoreCase);
+
+                post.CanEdit = post.IsOwner;
+
+                post.CanDelete =
+                    post.IsOwner || isAdmin;
+
+                // Reply information and permissions
+                foreach (var reply in post.Replies)
+                {
+                    if (usersById.TryGetValue(
+                            reply.UserId,
+                            out var replyAuthor))
+                    {
+                        reply.Username =
+                            replyAuthor.UserName ??
+                            reply.Username;
+
+                        reply.ProfilePicture =
+                            replyAuthor.ProfilePicture ??
+                            defaultAvatar;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(
+                            reply.ProfilePicture))
+                    {
+                        reply.ProfilePicture = defaultAvatar;
+                    }
+
+                    reply.IsOwner = string.Equals(
+                        reply.UserId,
+                        currentUserId,
+                        StringComparison.OrdinalIgnoreCase);
+
+                    reply.CanEdit = reply.IsOwner;
+
+                    reply.CanDelete =
+                        reply.IsOwner || isAdmin;
+                }
+            }
+
+            return posts;
         }
 
     }

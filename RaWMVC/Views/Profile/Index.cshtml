@@ -1,4 +1,4 @@
-﻿@model RaWMVC.ViewModels.ProfileViewModel
+@model RaWMVC.ViewModels.ProfileViewModel
 @using System.Security.Claims
 
 @{
@@ -10,6 +10,7 @@
         StringComparison.OrdinalIgnoreCase);
 }
 
+<link rel="stylesheet" href="~/assets/css/community-detail.css" asp-append-version="true" />
 <main class="main_container">
     <div class="top_profile d-flex">
         <img class="user_img rounded-circle"
@@ -43,7 +44,7 @@
             </div>
             <div class="more_infor_user d-flex justify-content-between">
                 <p class="conversation">
-                    <span>0</span>
+                    <span>@(Model.Posts?.Count ?? 0)</span>
                     Post
                 </p>
                 <p class="list">
@@ -193,80 +194,7 @@
         </div>
 
         <div id="conversation" class="content_table main_content">
-            <div class="post-form shadow p-3 mb-5 bg-body-tertiary rounded d-flex">
-                <div class="d-flex align-items-center mb-3 w-75">
-                    <input asp-for="@Model.PostId" hidden  />
-                    <img src="@Model.AvatarUrl" alt="User" style="width: 45px; height: 45px;" class="rounded-circle me-3">
-                    <textarea class="form-control" placeholder="what are you thinking?" rows="1" required></textarea>
-                </div>
-                <div class="icon-buttons ms-3">
-                <button class="btn btn-primary ms-2 mt-1 text-dark" type="button" onclick="creaetPost();">Posting</button>
-                </div>
-            </div>
-            @if(Model.Posts != null)
-            {
-                foreach(var post in Model.Posts)
-                {
-                    <div class="shadow p-3 mb-5 rounded container comment-section">
-                        <div class="container comment-section">
-                            <!-- Original Comment -->
-                            <div class="comment">
-                                <div class="d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <img src="@post.ProfilePicture" alt="User" style="width: 45px; height: 45px;" class="rounded-circle me-2">
-                                        <span class="username me-3">@post.Username</span> -
-                                        <small class="timestamp ms-3">@post.CreateOn.ToString("dd-MM-yyyy HH:mm:ss")</small>
-                                        <p class="content">@post.PostContent</p>
-                                    </div>
-                                    <div class="btn-group h-50 d-flex text-center justify-content-center align-middle">
-                                        <button class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <i class="fa-solid fa-ellipsis-vertical"></i>
-                                        </button>
-                                        <ul class="dropdown-menu">
-                                            <button onclick="deletePost('@post.PostId')" class="btn">Delete</button>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- Replies -->
-                        @if (post.Replies != null)
-                        {
-                            foreach (var reply in post.Replies)
-                            {
-                                <div class="comment reply">
-                                    <div class="d-flex align-items-center justify-content-between">
-                                        <div>
-                                            <img src="@reply.ProfilePicture" alt="User" style="width: 45px; height: 45px;" class="rounded-circle me-2">
-                                            <span class="username">@reply.Username</span> -
-                                            <small class="timestamp">@reply.CreateAt.ToString("dd-MM-yyyy HH:mm:ss")</small>
-                                            <p class="content">@reply.ReplyContent</p>
-                                        </div>
-                                        <div class="btn-group h-50 d-flex text-center justify-content-center align-middle">
-                                            <button class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                                <i class="fa-solid fa-ellipsis-vertical"></i>
-                                            </button>
-                                            <ul class="dropdown-menu">
-                                                <button onclick="deleteComment('@reply.PostId', '@reply.ReplyId')" class="btn">Delete</button>
-                                            </ul>
-                                        </div>
-                                    </div>
-                                </div>
-                            }
-                        }
-                        <!-- Reply Input -->
-                        <form asp-action="CreateComment" asp-controller="Post" method="post">
-                            <div class="reply-input">
-                                <input type="hidden" id="postId" name="postId" value="@post.PostId" />
-                                <textarea class="form-control" rows="1" name="content" placeholder="Write a reply..."></textarea>
-                                <button class="ms-4 btn btn-outline-secondary" type="submit">
-                                    Submit
-                                </button>
-                            </div>
-                        </form>
-                        </div>
-                    </div>
-                }
-            }
+            @await Html.PartialAsync("_Conversation", Model)
         </div>
 
         <div id="following" class="content_table main_content">
@@ -586,65 +514,13 @@
             });
         }
 
-        //=== Create Post ===//
-        function creaetPost() {
-            const content = document.querySelector(".post-form textarea").value;
-            if (content.trim() === "") {
-                alert("Post content cannot be empty.");
-                return;
+    </script>
+    <script src="~/assets/js/community-detail.js" asp-append-version="true" defer></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if (location.hash === "#conversation") {
+                document.querySelectorAll(".subnavigate_profile ul li")[1]?.click();
             }
-
-            $.ajax({
-                type: "POST",
-                url: "/Post/Create",
-                data: { content: content },
-                success: function (response) {
-                    alert("The Post have been posted in your profile");
-                    window.location.reload();
-                },
-                error: function () {
-                    alert("An error occurred. Please try again.");
-                }
-            });
-
-        }
-        //=== Delete Post ===//
-        function deletePost(idPost) {
-            $.ajax({
-                type: "POST",
-                url: "/Post/Delete",
-                data: { idPost },
-                success: function (response) {
-                    alert("The post has been deleted successfully.");
-                    window.location.reload();
-                },
-                error: function () {
-                    alert("An error occurred. Please try again.");
-                }
-            });
-        }
-        //=== Delete Comment ===//
-        function deleteComment(idPost, idReply) {
-            $.ajax({
-                type: 'POST',
-                url: "/Post/DeleteComment",
-                data: {
-                    idPost: idPost,
-                    idReply: idReply
-                },
-                success: function (response) {
-                    if (response.status) {
-                        alert(response.message);
-                    }
-                    else {
-                        alert(response.message);
-                    }
-                    window.location.reload();
-                },
-                error: function () {
-                    alert("An error occurred while deleting the comment.");
-                }
-            });
-        }
+        });
     </script>
 }
