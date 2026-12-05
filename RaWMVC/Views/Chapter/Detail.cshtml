@@ -1,201 +1,440 @@
-﻿@model RaWMVC.ViewModels.ChapterDetailViewModel
+﻿
+@model RaWMVC.ViewModels.ChapterDetailViewModel
 
 @{
-    ViewData["Title"] = "Detail";
+    ViewData["Title"] = Model.Chapter.ChapterTitle;
     Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var avatarFallback = "/assets/img/default_avatar.jpg";
+    var coverFallback = "/assets/img/img_cover_Fantasy.jpg";
 }
 
-<main class="main_content">
-    <div class="subnavigate d-flex rounded">
-        <div class="chapter_number">
-            <div class="btn-group">
-                <button class="btn_chapter dropdown-toggle ms-3"
-                        type="button"
+<link rel="stylesheet"
+      href="~/assets/css/chapter-detail.css"
+      asp-append-version="true" />
+
+<main id="rawChapterPage"
+      class="raw-chapter-page"
+      data-theme="light"
+      data-chapter-id="@Model.ChapterId"
+      data-like-url="@Url.Action("ToggleLike", "Like")"
+      data-comment-url="@Url.Action("CreateChapterComment", "Comment")"
+      data-delete-url="@Url.Action("Delete", "Comment")"
+      data-avatar-fallback="@avatarFallback">
+
+    @Html.AntiForgeryToken()
+
+    <!-- Reading toolbar -->
+    <div class="raw-reading-toolbar">
+
+        <a asp-controller="Story"
+           asp-action="Detail"
+           asp-route-idStory="@Model.StoryId"
+           class="raw-back-link">
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to story
+        </a>
+
+        <div class="raw-reading-tools">
+
+            <!-- Chapter navigation -->
+            <div class="dropdown">
+                <button type="button"
+                        class="raw-reader-btn dropdown-toggle"
                         data-bs-toggle="dropdown"
-                        data-bs-auto-close="outside"
                         aria-expanded="false">
-                    <i class="fa-solid fa-list-ol"></i> <span>14</span>
+                    <i class="fa-solid fa-list-ol"></i>
+                    @Model.CurrentChapterNumber / @Model.TotalChapters
                 </button>
-                <ul class="dropdown-menu">
-                    <li class="dropdown_chapter">
-                        <a href="#"
-                           class="dropdown-item d-flex text-decoration-none text-dark w-100 justify-content-between">
-                            <p>
-                                <strong>Chapter 12: </strong>Lorem ipsum dolor ipsum dolor
-                            </p>
-                        </a>
-                    </li>
-                    <li class="dropdown_chapter">
-                        <a href="#"
-                           class="dropdown-item d-flex text-decoration-none text-dark w-100 justify-content-between">
-                            <p>
-                                <strong>Chapter 12: </strong>Lorem ipsum dolor ipsum dolor
-                            </p>
-                        </a>
-                    </li>
-                    <li class="dropdown_chapter">
-                        <a href="#"
-                           class="dropdown-item d-flex text-decoration-none text-dark w-100 justify-content-between">
-                            <p>
-                                <strong>Chapter 12: </strong>Lorem ipsum dolor ipsum dolor
-                            </p>
-                        </a>
-                    </li>
+
+                <ul class="dropdown-menu raw-chapter-menu">
+
+                    @foreach (var chapter in Model.Chapters)
+                    {
+                        <li>
+                            <a asp-controller="Chapter"
+                               asp-action="Detail"
+                               asp-route-idChapter="@chapter.ChapterId"
+                               class="dropdown-item @(chapter.ChapterId == Model.ChapterId ? "active" : "")">
+
+                                @chapter.ChapterTitle
+
+                                @if (chapter.ChapterId == Model.ChapterId)
+                                {
+                                    <i class="fa-solid fa-check"></i>
+                                }
+
+                            </a>
+                        </li>
+                    }
+
                 </ul>
             </div>
-        </div>
-        <h5 class="title_story">
-            @Model.Chapter.ChapterTitle
-        </h5>
-        <div class="placement">
-            <div class="heart @(Model.IsLiked ? "is-active" : "")" id="likeButton" onclick="toggleLike('@Model.ChapterId')"></div>
-            <span id="likeCount">@Model.LikeCount</span>
-        </div>
-        <div class="author d-flex justify-content-between mb-2 me-3">
-            <img class="img_author me-2"
-                 src="~/assets/img/mascot_sheep.png"
-                 alt="" />
-            <p class="fst-italic">@Model.Username</p>
-        </div>
-    </div>
-    <div class="reading_story_container d-flex mt-5">
-        <div class="story_content shadow p-3 mb-5 bg-body-tertiary rounded w-50">
-            <p>@Model.Chapter.ChapterContent</p>
-        </div>
-        <div class="right_container w-50">
-            <div class="rcm_story">
-                <div class="also_like_story shadow p-3 mb-5 bg-body-tertiary rounded">
-                    <h3>You may also like</h3>
-                    @foreach (var story in Model.SuggestedStories)
-                    {
-                        <a href="@Url.Action("Detail", "Story", new { idStory = story.StoryId })" 
-                            class="text-decoration-none text-dark">
-                            <div class="also_like_item d-flex w-100">
-                                <img src="@Url.Content("~/storyImg/" + story.Medium.FileName + "." + story.Medium.Extension)"
-                                     alt="Cover image" />
-                                <div class="infor_item ms-4">
-                                    <strong>
-                                        @story.StoryTitle
-                                    </strong>
-                                    <div class="profile_infor d-flex mt-4">
-                                        <div class="reader me-2">
-                                            <i class="fa-solid fa-book-open-reader"></i> 123K
-                                        </div>
-                                        <div class="rate me-2">
-                                            <i class="fa-solid fa-star"></i> 100K
-                                        </div>
-                                        <div class="chapter">
-                                            <i class="fa-solid fa-list-ol"></i> 23
-                                        </div>
-                                    </div>
-                                    <p class="description mt-4">
-                                        @story.StoryDescription
-                                    </p>
-                                </div>
-                            </div>
-                        </a>
-                    }
+
+            <!-- Reading settings -->
+            <div class="dropdown">
+
+                <button type="button"
+                        class="raw-reader-btn"
+                        data-bs-toggle="dropdown"
+                        data-bs-auto-close="outside"
+                        aria-label="Reading settings">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
+
+                <div class="dropdown-menu dropdown-menu-end
+                            raw-reading-settings">
+
+                    <h6>Reading settings</h6>
+
+                    <label>Theme</label>
+
+                    <div class="raw-theme-options">
+
+                        <button type="button"
+                                data-reading-theme="light">
+                            Light
+                        </button>
+
+                        <button type="button"
+                                data-reading-theme="sepia">
+                            Sepia
+                        </button>
+
+                        <button type="button"
+                                data-reading-theme="dark">
+                            Dark
+                        </button>
+
+                    </div>
+
+                    <label for="rawFontSize">
+                        Font size
+                        <span id="rawFontSizeValue">18px</span>
+                    </label>
+
+                    <input type="range"
+                           id="rawFontSize"
+                           min="14"
+                           max="28"
+                           step="1"
+                           value="18" />
+
+                    <button type="button"
+                            id="rawResetSettings"
+                            class="raw-reset-settings">
+                        Reset settings
+                    </button>
+
                 </div>
             </div>
-            <div class="comments shadow p-3 mb-5 bg-body-tertiary rounded">
-                @await Html.PartialAsync("_Comments", Model.CommentVM?.Comments)
-            </div>
+
         </div>
     </div>
+
+    <!-- Chapter heading -->
+    <header class="raw-chapter-heading">
+
+        <a asp-controller="Story"
+           asp-action="Detail"
+           asp-route-idStory="@Model.StoryId"
+           class="raw-parent-story">
+            @Model.StoryTitle
+        </a>
+
+        <h1>@Model.Chapter.ChapterTitle</h1>
+
+        <a asp-controller="Profile"
+           asp-action="Index"
+           asp-route-userId="@Model.UserId"
+           class="raw-chapter-author">
+
+            <img src="@Url.Content(Model.ProfilePicture)"
+                 alt="@Model.Username"
+                 class="raw-reader-avatar" />
+
+            <span>@Model.Username</span>
+        </a>
+
+        <div class="raw-chapter-stats">
+
+            <span>
+                <i class="fa-solid fa-eye"></i>
+                @Model.TotalReadCount.ToString("N0")
+            </span>
+
+            <span>
+                <i class="fa-solid fa-heart"></i>
+                <span id="rawHeaderLikeCount">
+                    @Model.LikeCount
+                </span>
+            </span>
+
+            <span>
+                <i class="fa-solid fa-comment"></i>
+                <span id="rawHeaderCommentCount">
+                    @Model.CommentCount
+                </span>
+            </span>
+
+        </div>
+
+        <time class="raw-chapter-date">
+            @Model.Chapter.PublishDate.ToString("MMM dd, yyyy")
+        </time>
+
+    </header>
+
+    <!-- Reading content -->
+    <article class="raw-reading-content">
+
+        @if (string.IsNullOrWhiteSpace(Model.Chapter.ChapterContent))
+        {
+            <p class="raw-empty-state">
+                This chapter has no content yet.
+            </p>
+        }
+        else
+        {
+            @Html.Raw(Model.Chapter.ChapterContent)
+        }
+
+    </article>
+
+    <div class="raw-chapter-end">• • •</div>
+
+    <!-- Like -->
+    <div class="raw-chapter-interactions">
+
+        <button type="button"
+                id="rawLikeButton"
+                class="raw-like-button @(Model.IsLiked ? "is-liked" : "")"
+                aria-pressed="@(Model.IsLiked ? "true" : "false")">
+
+            <i id="rawLikeIcon"
+               class="@(Model.IsLiked ? "fa-solid" : "fa-regular") fa-heart">
+            </i>
+
+            <span id="rawLikeLabel">
+                @(Model.IsLiked ? "Liked" : "Like chapter")
+            </span>
+
+            <span id="rawLikeCount">@Model.LikeCount</span>
+
+        </button>
+
+    </div>
+
+    <!-- Previous / Next -->
+    <div class="raw-chapter-navigation"
+         aria-label="Chapter navigation">
+
+        @if (Model.PreviousChapterId.HasValue)
+        {
+            <a asp-controller="Chapter"
+               asp-action="Detail"
+               asp-route-idChapter="@Model.PreviousChapterId.Value"
+               class="raw-nav-button">
+
+                <i class="fa-solid fa-chevron-left"></i>
+                Previous chapter
+            </a>
+        }
+        else
+        {
+            <span class="raw-nav-button is-disabled">
+                <i class="fa-solid fa-chevron-left"></i>
+                Previous chapter
+            </span>
+        }
+
+        @if (Model.NextChapterId.HasValue)
+        {
+            <a asp-controller="Chapter"
+               asp-action="Detail"
+               asp-route-idChapter="@Model.NextChapterId.Value"
+               class="raw-nav-button raw-nav-primary">
+
+                Next chapter
+                <i class="fa-solid fa-chevron-right"></i>
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Story"
+               asp-action="Detail"
+               asp-route-idStory="@Model.StoryId"
+               class="raw-nav-button raw-nav-primary">
+
+                Back to story
+                <i class="fa-solid fa-book"></i>
+            </a>
+        }
+
+    </div>
+
+    <!-- Comments -->
+    <section class="raw-comments-section">
+
+        <h2>
+            Comments
+            (<span id="rawCommentCount">@Model.CommentCount</span>)
+        </h2>
+
+        <form id="rawCommentForm">
+
+            <textarea id="rawCommentContent"
+                      name="content"
+                      maxlength="1000"
+                      rows="4"
+                      required
+                      placeholder="Share your thoughts about this chapter..."
+                      aria-label="Comment content"></textarea>
+
+            <div class="raw-comment-form-footer">
+
+                <span id="rawCommentLength">0 / 1000</span>
+
+                <button type="submit"
+                        id="rawPostComment">
+                    Post comment
+                </button>
+
+            </div>
+
+        </form>
+
+        <div id="rawCommentList">
+
+            @if (!Model.CommentVM.Comments.Any())
+            {
+                <div id="rawEmptyComments"
+                     class="raw-empty-state">
+
+                    <i class="fa-regular fa-comments"></i>
+
+                    <p>No comments yet.</p>
+
+                    <span>Be the first to share your thoughts.</span>
+
+                </div>
+            }
+
+            @foreach (var comment in Model.CommentVM.Comments)
+            {
+                var avatar = Model.CommentAvatars.TryGetValue(
+                    comment.UserId, out var picture)
+                    ? picture
+                    : avatarFallback;
+
+                <div class="raw-comment-item"
+                     data-comment-id="@comment.CommentId">
+
+                    <img src="@Url.Content(avatar)"
+                         alt="@comment.Username"
+                         class="raw-reader-avatar" />
+
+                    <div class="raw-comment-body">
+
+                        <div class="raw-comment-heading">
+
+                            <a asp-controller="Profile"
+                               asp-action="Index"
+                               asp-route-userId="@comment.UserId">
+                                @comment.Username
+                            </a>
+
+                            <time>
+                                @comment.CreateAt.ToString("MMM dd, yyyy")
+                            </time>
+
+                            @if (comment.UserId == Model.CurrentUserId
+                                 || Model.IsAdministrator)
+                            {
+                                <button type="button"
+                                        class="raw-delete-comment"
+                                        data-delete-comment="@comment.CommentId"
+                                        aria-label="Delete comment">
+
+                                    <i class="fa-regular fa-trash-can"></i>
+
+                                </button>
+                            }
+
+                        </div>
+
+                        <p>@comment.CommentContent</p>
+
+                    </div>
+                </div>
+            }
+
+        </div>
+
+    </section>
+
+    <!-- Suggested stories -->
+    @if (Model.SuggestedStories.Any())
+    {
+        <section class="raw-reader-suggestions">
+
+            <h2>You may also like</h2>
+
+            <div class="raw-reader-story-grid">
+
+                @foreach (var story in Model.SuggestedStories)
+                {
+                    var cover = story.Medium == null
+                        ? coverFallback
+                        : Url.Content(
+                            "~/storyImg/" +
+                            story.Medium.FileName + "." +
+                            story.Medium.Extension);
+
+                    <a asp-controller="Story"
+                       asp-action="Detail"
+                       asp-route-idStory="@story.StoryId"
+                       class="raw-reader-story-card">
+
+                        <img src="@cover"
+                             alt="@story.StoryTitle"
+                             data-cover-fallback="@coverFallback"
+                             loading="lazy" />
+
+                        <strong>@story.StoryTitle</strong>
+
+                        <span>@story.Username</span>
+
+                        <div class="raw-suggestion-stats">
+
+                            <span>
+                                <i class="fa-solid fa-eye"></i>
+                                @story.TotalReadCount
+                            </span>
+
+                            <span>
+                                <i class="fa-solid fa-heart"></i>
+                                @story.TotalLikeCount
+                            </span>
+
+                            <span>
+                                <i class="fa-solid fa-list"></i>
+                                @story.PublishedChapter
+                            </span>
+
+                        </div>
+
+                    </a>
+                }
+
+            </div>
+
+        </section>
+    }
+
 </main>
 
 @section Scripts {
-    <script>
-        //=== Delete Comment ===//
-        var inputChapterId = document.getElementById("chapterId").value;
-        var divCommetList = document.getElementById("comment-list");
-
-        function deleteComment(idComment, chapterId) {
-            $.ajax({
-                type: 'POST',
-                url: "/Comment/Delete",
-                data: {
-                    idComment,
-                    chapterId: inputChapterId
-                },
-                success: function (data) {
-                    alert("Delete successfully!!!");
-                    window.location.reload();
-                },
-                error: function (err) {
-
-                },
-                complete: function (e) {
-
-                },
-            });
-        }
-        //=== Like Function ===//
-        let hasClicked = false;
-
-        function increaseCountLike(newCount) {
-            const countSpan = document.getElementById('likeCount');
-            countSpan.textContent = newCount;
-
-            hasClicked = true;
-
-            const heart = document.querySelector('.heart');
-            heart.classList.add('is-active'); // Đổi màu biểu tượng trái tim
-        }
-
-        function decreaseCountLike(newCount) {
-            const countSpan = document.getElementById('likeCount');
-            countSpan.textContent = newCount;
-
-            hasClicked = false;
-
-            const heart = document.querySelector('.heart');
-            heart.classList.remove('is-active'); // Trở về màu ban đầu
-        }
-
-        function toggleLike(chapterId) {
-            const userId = '@Model.UserId';
-
-            console.log('UserId:', userId)
-            $.ajax({
-                url: '/Like/ToggleLike',
-                type: 'POST',
-                data: { 
-                    chapterId: chapterId,
-                    userId: userId
-                },
-                success: function (response) {
-                    if (response.success) {
-                        const countSpan = document.getElementById('likeCount');
-                        countSpan.textContent = response.likeCount;
-
-                        const heart = document.querySelector('.heart');
-
-                        if (response.isLiked) {
-                            heart.classList.add('is-active');
-                        } else {
-                            heart.classList.remove('is-active');
-                        }
-                    } else {
-                        alert(response.message);
-                    }
-                },
-                error: function () {
-                    alert('An error occurred while toggling the like.');
-                }
-            });
-        }
-
-
-        document.addEventListener("DOMContentLoaded", function () {
-            const isLiked = @Model.IsLiked.ToString().ToLower();
-            hasClicked = (isLiked === "true");
-
-            if (hasClicked) {
-                const heart = document.querySelector('.heart');
-                heart.classList.add('is-active');
-            }
-        });
-
-    </script>
+    <script src="~/assets/js/chapter-detail.js"
+            asp-append-version="true"></script>
 }

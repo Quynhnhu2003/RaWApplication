@@ -7,6 +7,7 @@ using RaWMVC.Data.Entities;
 using RaWMVC.ViewComponents;
 using RaWMVC.ViewModels;
 using System.Composition;
+using Microsoft.AspNetCore.Authorization;
 
 namespace RaWMVC.Controllers
 {
@@ -72,34 +73,183 @@ namespace RaWMVC.Controllers
             return Json(new { success = true, message = "The post has been posted on your profile." });
         }
 
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(Guid idComment, Guid chapterId)
         {
-            bool isDeleted = false;
-            string message = "Comment not found.";
+            var user = await _userManager.GetUserAsync(User);
 
-            try
+            if (user == null)
             {
-                //=== Retrieve Comment ===//
-                var comment = await _context.Comments
-                    .Where(c => c.ChapterId.Equals(chapterId))
-                    .SingleOrDefaultAsync(c => c.CommentId == idComment);
-
-                if (comment != null)
+                return Unauthorized(new
                 {
-                    //=== Remove Comment ===//
-                    _context.Comments.Remove(comment);
-                    await _context.SaveChangesAsync();
-
-                    isDeleted = true;
-                    message = "Comment deleted successfully.";
-                }
+                    success = false,
+                    isDeleted = false,
+                    message = "Please sign in to continue."
+                });
             }
-            catch
+
+            var comment = await _context.Comments
+                .FirstOrDefaultAsync(c =>
+                    c.CommentId == idComment &&
+                    c.ChapterId == chapterId);
+
+            if (comment == null)
             {
-                message = "An error occurred while deleting the comment.";
+                return NotFound(new
+                {
+                    success = false,
+                    isDeleted = false,
+                    message = "Comment not found."
+                });
             }
 
-            return Json(new { isDeleted, message, chapterId });
+            bool isOwner = comment.UserId == user.Id;
+
+            bool isAdmin = User.IsInRole("Admintrator");
+
+            if (!isOwner && !isAdmin)
+            {
+                return StatusCode(403, new
+                {
+                    success = false,
+                    isDeleted = false,
+
+                    message =
+                        "You do not have permission to delete this comment."
+                });
+            }
+
+            _context.Comments.Remove(comment);
+
+            await _context.SaveChangesAsync();
+
+            var commentCount = await _context.Comments
+                .CountAsync(c => c.ChapterId == chapterId);
+
+            return Ok(new
+            {
+                success = true,
+                isDeleted = true,
+                message = "Comment deleted successfully.",
+                chapterId,
+                commentCount
+            });
+        }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateChapterComment(Guid chapterId, string? content)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    message = "Please sign in to comment."
+                });
+            }
+
+            content = content?.Trim();
+
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Comment cannot be empty."
+                });
+            }
+
+            if (content.Length > 1000)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Comment cannot exceed 1000 characters."
+                });
+            }
+
+            var chapter = await _context.Chapters
+                .Include(c => c.Story)
+                .FirstOrDefaultAsync(c =>
+                    c.ChapterId == chapterId &&
+                    c.IsPublished &&
+                    !c.IsDraft);
+
+            if (chapter == null)
+            {
+                return NotFound(new
+                {
+                    success = false,
+                    message = "Chapter is not available."
+                });
+            }
+
+            var comment = new Comment
+            {
+                CommentId = Guid.NewGuid(),
+                ChapterId = chapterId,
+                UserId = user.Id,
+                Username = user.UserName!,
+                CommentContent = content,
+                CreateAt = DateTime.UtcNow
+            };
+
+            _context.Comments.Add(comment);
+
+            if (chapter.Story.UserId != user.Id)
+            {
+                _context.Notifications.Add(new Notification
+                {
+                    NotificationId = Guid.NewGuid(),
+
+                    UserId = chapter.Story.UserId,
+
+                    Username = user.UserName!,
+
+                    Message =
+                        $"{user.UserName} commented on your chapter " +
+                        $"'{chapter.ChapterTitle}'.",
+
+                    Link = Url.Action(
+                        "Detail",
+                        "Chapter",
+                        new { idChapter = chapterId }),
+
+                    CreatedDate = DateTime.UtcNow
+                });
+            }
+
+            await _context.SaveChangesAsync();
+
+            var commentCount = await _context.Comments
+                .CountAsync(c => c.ChapterId == chapterId);
+
+            return Ok(new
+            {
+                success = true,
+                message = "Comment posted successfully.",
+                commentCount,
+
+                comment = new
+                {
+                    comment.CommentId,
+                    comment.UserId,
+                    comment.Username,
+                    comment.CommentContent,
+                    comment.CreateAt,
+
+                    profilePicture =
+                        string.IsNullOrWhiteSpace(user.ProfilePicture)
+                            ? "/assets/img/default_avatar.jpg"
+                            : user.ProfilePicture
+                }
+            });
         }
     }
 }

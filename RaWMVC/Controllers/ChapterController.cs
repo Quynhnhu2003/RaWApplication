@@ -9,6 +9,7 @@ using RaWMVC.Data.Entities;
 using RaWMVC.ViewComponents;
 using RaWMVC.ViewModels;
 using System.Security.Claims;
+using RaWMVC.Services;
 
 namespace RaWMVC.Controllers
 {
@@ -172,89 +173,233 @@ namespace RaWMVC.Controllers
         }
 
         [Authorize]
+        [HttpGet]
         public async Task<IActionResult> Detail(Guid idChapter)
         {
+            // 1. Retrieve published chapter
+
             var chapter = await _context.Chapters
+                .AsNoTracking()
                 .Include(c => c.Story)
-                .Include(c => c.Comments)
-                .Include(c => c.Likes)
-                .Where(c => c.ChapterId == idChapter)
+                .FirstOrDefaultAsync(c =>
+                    c.ChapterId == idChapter &&
+                    c.IsPublished &&
+                    !c.IsDraft);
+
+            if (chapter == null)
+                return NotFound();
+
+            var story = chapter.Story;
+
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+                return Challenge();
+
+            var author = await _userManager.FindByIdAsync(
+                story.UserId);
+
+            // 2. Retrieve published chapters
+
+            var chapters = await _context.Chapters
+                .AsNoTracking()
+                .Where(c =>
+                    c.StoryId == story.StoryId &&
+                    c.IsPublished &&
+                    !c.IsDraft)
+                .OrderBy(c => c.Position)
+                .ThenBy(c => c.ChapterId)
                 .Select(c => new ChapterViewModel
                 {
                     ChapterId = c.ChapterId,
                     ChapterTitle = c.ChapterTitle,
-                    ChapterContent = c.ChapterContent,
+                    Position = c.Position,
+                    StoryId = c.StoryId,
+                    PublishDate = c.PublishDate,
                     IsPublished = c.IsPublished,
-                    UserId = c.Story.UserId,
-                    Username = c.Story.Username,
-                    Comments = c.Comments.ToList()
+                    IsDraft = c.IsDraft
                 })
-                .FirstOrDefaultAsync();
+                .ToListAsync();
 
-            if (chapter == null || !chapter.IsPublished || chapter.IsDraft)
-            {
+            // 3. Previous and next chapter
+
+            var currentIndex = chapters.FindIndex(
+                c => c.ChapterId == idChapter);
+
+            if (currentIndex < 0)
                 return NotFound();
-            }
 
-            ViewBag.ChapterId = idChapter;
+            Guid? previousChapterId = currentIndex > 0
+                ? chapters[currentIndex - 1].ChapterId
+                : null;
 
-            var commentViewModel = new CommentViewModel
-            {
-                Comments = chapter.Comments.ToList()
-            };
+            Guid? nextChapterId = currentIndex < chapters.Count - 1
+                ? chapters[currentIndex + 1].ChapterId
+                : null;
 
-            var likeCount = await _context.Like.CountAsync(l => l.ChapterId == idChapter);
-
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            // 4. Record chapter read
 
             var chapterRead = new ChapterReadCount
             {
+                ChapterReadId = Guid.NewGuid(),
                 ChapterId = idChapter,
-                UserId = userId,
+                UserId = user.Id,
                 ReadDate = DateTime.UtcNow
             };
 
             _context.ChapterReadCounts.Add(chapterRead);
+
             await _context.SaveChangesAsync();
 
-            var user = await _userManager.GetUserAsync(User);
-            bool isLiked = false;
-            if (user != null)
-            {
-                // Kiểm tra xem người dùng đã like chưa
-                isLiked = await _context.Like.AnyAsync(l => l.ChapterId == idChapter && l.UserId == user.Id);
-            }
+            // 5. Real statistics
+
+            var totalReadCount = await _context.ChapterReadCounts
+                .CountAsync(r => r.ChapterId == idChapter);
+
+            var likeCount = await _context.Like
+                .CountAsync(l => l.ChapterId == idChapter);
+
+            var isLiked = await _context.Like
+                .AnyAsync(l =>
+                    l.ChapterId == idChapter &&
+                    l.UserId == user.Id);
+
+            // 6. Comments
+
+            var comments = await _context.Comments
+                .AsNoTracking()
+                .Where(c => c.ChapterId == idChapter)
+                .OrderByDescending(c => c.CreateAt)
+                .ThenBy(c => c.CommentId)
+                .ToListAsync();
+
+            var commenterIds = comments
+                .Select(c => c.UserId)
+                .Distinct()
+                .ToList();
+
+            var commenterProfiles = await _userManager.Users
+                .Where(u => commenterIds.Contains(u.Id))
+                .Select(u => new
+                {
+                    u.Id,
+                    u.ProfilePicture
+                })
+                .ToListAsync();
+
+            var commentAvatars = commenterProfiles
+                .ToDictionary(
+                    u => u.Id,
+                    u => string.IsNullOrWhiteSpace(u.ProfilePicture)
+                        ? "/assets/img/default_avatar.jpg"
+                        : u.ProfilePicture!);
+
+            // 7. Suggested stories
 
             var suggestedStories = await _context.Stories
+                .AsNoTracking()
+                .Where(s =>
+                    s.StoryId != story.StoryId &&
+                    s.Chapters.Any(c =>
+                        c.IsPublished && !c.IsDraft))
+                .OrderByDescending(s => s.GenreId == story.GenreId)
+                .ThenByDescending(s => s.PublishDate)
+                .ThenBy(s => s.StoryId)
                 .Take(3)
                 .Select(s => new StoryViewModel
                 {
                     StoryId = s.StoryId,
                     StoryTitle = s.StoryTitle,
                     StoryDescription = s.StoryDescription,
-                    Medium = new Medium
-                    {
-                        FileName = s.Medium.FileName,
-                        Extension = s.Medium.Extension
-                    }
+                    Username = s.Username,
+
+                    PublishedChapter = s.Chapters.Count(c =>
+                        c.IsPublished && !c.IsDraft),
+
+                    TotalReadCount = _context.ChapterReadCounts
+                        .Count(r => s.Chapters.Any(c =>
+                            c.ChapterId == r.ChapterId &&
+                            c.IsPublished &&
+                            !c.IsDraft)),
+
+                    TotalLikeCount = _context.Like
+                        .Count(l => s.Chapters.Any(c =>
+                            c.ChapterId == l.ChapterId &&
+                            c.IsPublished &&
+                            !c.IsDraft)),
+
+                    Medium = s.Medium == null
+                        ? null!
+                        : new Medium
+                        {
+                            FileName = s.Medium.FileName,
+                            Extension = s.Medium.Extension
+                        }
                 })
                 .ToListAsync();
+
+            // 8. Build view model
+
+            var commentVM = new CommentViewModel
+            {
+                ChapterId = idChapter,
+                Comments = comments
+            };
 
             var chapterDetailVM = new ChapterDetailViewModel
             {
                 ChapterId = chapter.ChapterId,
-                Chapter = chapter,
-                SuggestedStories = suggestedStories,
-                LikeCount = likeCount,
-                IsLiked = isLiked,
-                //UserId = userId,
-                UserId = chapter.UserId,
-                Username = chapter.Username,
-                CommentVM = new CommentViewModel
+
+                Chapter = new ChapterViewModel
                 {
-                    Comments = chapter.Comments.ToList()
-                }
+                    ChapterId = chapter.ChapterId,
+                    ChapterTitle = chapter.ChapterTitle,
+                    ChapterContent = ChapterContentSanitizer.Sanitize(chapter.ChapterContent),
+                    Position = chapter.Position,
+                    PublishDate = chapter.PublishDate,
+                    StoryId = chapter.StoryId,
+                    IsPublished = chapter.IsPublished,
+                    IsDraft = chapter.IsDraft,
+                    UserId = story.UserId,
+                    Username = story.Username,
+                    Comments = comments
+                },
+
+                StoryId = story.StoryId,
+                StoryTitle = story.StoryTitle,
+
+                UserId = story.UserId,
+                Username = story.Username,
+
+                ProfilePicture =
+                    string.IsNullOrWhiteSpace(author?.ProfilePicture)
+                        ? "/assets/img/default_avatar.jpg"
+                        : author.ProfilePicture,
+
+                CurrentUserId = user.Id,
+
+                IsAdministrator = User.IsInRole("Admintrator"),
+
+                Chapters = chapters,
+                PreviousChapterId = previousChapterId,
+                NextChapterId = nextChapterId,
+
+                CurrentChapterNumber = currentIndex + 1,
+                TotalChapters = chapters.Count,
+
+                TotalReadCount = totalReadCount,
+                LikeCount = likeCount,
+                CommentCount = comments.Count,
+                IsLiked = isLiked,
+
+                Comments = commentVM,
+                CommentVM = commentVM,
+                CommentAvatars = commentAvatars,
+
+                SuggestedStories = suggestedStories
             };
+
+            ViewBag.ChapterId = idChapter;
 
             return View(chapterDetailVM);
         }

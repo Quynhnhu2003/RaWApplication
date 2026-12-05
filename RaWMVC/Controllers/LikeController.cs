@@ -1,85 +1,144 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using RaWMVC.Areas.Identity.Data;
 using RaWMVC.Data;
 using RaWMVC.Data.Entities;
-using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace RaWMVC.Controllers
 {
+    [Authorize]
     public class LikeController : Controller
     {
         private readonly RaWDbContext _context;
+
         private readonly UserManager<RaWMVCUser> _userManager;
-        public LikeController(RaWDbContext context, UserManager<RaWMVCUser> userManager)
+
+        public LikeController(
+            RaWDbContext context,
+            UserManager<RaWMVCUser> userManager)
         {
             _context = context;
             _userManager = userManager;
         }
 
-
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleLike(Guid chapterId)
         {
             var user = await _userManager.GetUserAsync(User);
+
             if (user == null)
             {
-                return Json(new { success = false, message = "User not authenticated." });
+                return Unauthorized(new
+                {
+                    success = false,
+                    message = "Please sign in to continue."
+                });
             }
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable);
 
             try
             {
-                // Check if the user has liked this chapter
-                var existingLike = await _context.Like
-                    .FirstOrDefaultAsync(l => l.ChapterId == chapterId && l.UserId == user.Id);
+                var chapter = await _context.Chapters
+                    .Include(c => c.Story)
+                    .FirstOrDefaultAsync(c =>
+                        c.ChapterId == chapterId &&
+                        c.IsPublished &&
+                        !c.IsDraft);
 
-                if (existingLike != null)
+                if (chapter == null)
                 {
-                    // If liked, then remove the like
-                    _context.Like.Remove(existingLike);
+                    return NotFound(new
+                    {
+                        success = false,
+                        message = "Chapter is not available."
+                    });
+                }
+
+                var existingLikes = await _context.Like
+                    .Where(l =>
+                        l.ChapterId == chapterId &&
+                        l.UserId == user.Id)
+                    .ToListAsync();
+
+                bool isLiked = existingLikes.Count == 0;
+
+                if (!isLiked)
+                {
+                    _context.Like.RemoveRange(existingLikes);
                 }
                 else
                 {
-                    // Add a new like
-                    var like = new Like
+                    _context.Like.Add(new Like
                     {
                         LikeId = Guid.NewGuid(),
                         UserId = user.Id,
                         ChapterId = chapterId,
-                    };
+                        LikeCount = 1
+                    });
 
-                    var chapter = await _context.Chapters
-                        .Include(c => c.Story) // Include the Story entity
-                        .FirstOrDefaultAsync(c => c.ChapterId == chapterId);
-
-                    if (chapter != null)
+                    if (chapter.Story.UserId != user.Id)
                     {
-                        // Create a notification for the story author
-                        var notification = new Notification
-                        {
-                            NotificationId = Guid.NewGuid(),
-                            UserId = chapter.Story.UserId,
-                            Username = user.UserName,
-                            Message = $"{user.UserName} liked your chapter '{chapter.ChapterTitle}' in the story '{chapter.Story.StoryTitle}'",
-                            CreatedDate = DateTime.Now
-                        };
-                        _context.Notifications.Add(notification);
-                    }
+                        _context.Notifications.Add(
+                            new Notification
+                            {
+                                NotificationId = Guid.NewGuid(),
 
-                    _context.Like.Add(like);
+                                UserId = chapter.Story.UserId,
+
+                                Username = user.UserName!,
+
+                                Message =
+                                    $"{user.UserName} liked your chapter " +
+                                    $"'{chapter.ChapterTitle}' in " +
+                                    $"'{chapter.Story.StoryTitle}'.",
+
+                                Link = Url.Action(
+                                    "Detail",
+                                    "Chapter",
+                                    new { idChapter = chapterId }),
+
+                                CreatedDate = DateTime.UtcNow
+                            });
+                    }
                 }
 
                 await _context.SaveChangesAsync();
 
-                // Recount the number of likes for the chapter
-                var likeCount = await _context.Like.CountAsync(l => l.ChapterId == chapterId);
+                var likeCount = await _context.Like
+                    .CountAsync(l => l.ChapterId == chapterId);
 
-                return Json(new { success = true, likeCount, isLiked = existingLike == null });
+                await transaction.CommitAsync();
+
+                return Ok(new
+                {
+                    success = true,
+                    likeCount,
+                    isLiked,
+
+                    message = isLiked
+                        ? "Chapter liked successfully."
+                        : "Like removed."
+                });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                // Log the exception for debugging purposes if needed
-                return Json(new { success = false, message = "An error occurred while toggling the like." });
+                await transaction.RollbackAsync();
+
+                return StatusCode(500, new
+                {
+                    success = false,
+
+                    message =
+                        "Unable to update your like. Please try again."
+                });
             }
         }
     }
