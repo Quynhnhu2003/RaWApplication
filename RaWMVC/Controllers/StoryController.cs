@@ -334,113 +334,185 @@ Console.WriteLine("======================================");
         //=============== Detail ===============//
         public async Task<IActionResult> Detail(Guid idStory)
         {
-            var suggestStories = await _context.Stories
-                .Take(3)
-                .Select(c => new StoryViewModel
-                {
-                    StoryId = c.StoryId,
-                    StoryTitle = c.StoryTitle,
-                    StoryDescription = c.StoryDescription,
-                    Medium = new Medium
-                    {
-                        FileName = c.Medium.FileName,
-                        Extension = c.Medium.Extension
-                    }
-                })
-                .ToListAsync();
-
+            // 1. Get story information
             var story = await _context.Stories
+                .AsNoTracking()
                 .Include(s => s.Chapters)
                 .Include(s => s.Medium)
                 .Include(s => s.Status)
                 .Include(s => s.Genre)
                 .Include(s => s.Tag)
-                .Where(s => s.StoryId.Equals(idStory))
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(s => s.StoryId == idStory);
 
             if (story == null)
-            {
                 return NotFound();
-            }
 
-            var chapterIds = story.Chapters
+            // 2. Get published chapters
+            var publishedChapters = story.Chapters
                 .Where(c => c.IsPublished && !c.IsDraft)
+                .OrderBy(c => c.Position)
+                .ThenBy(c => c.ChapterId)
+                .ToList();
+
+            var chapterIds = publishedChapters
                 .Select(c => c.ChapterId)
                 .ToList();
 
-            var chapterReadCounts = await _context.ChapterReadCounts
-                .Where(cr => chapterIds.Contains(cr.ChapterId))
-                .GroupBy(cr => cr.ChapterId)
-                .Select(g => new
-                {
-                    ChapterId = g.Key,
-                    Count = g.Count()
-                })
-                .ToListAsync();
+            // 3. Calculate real statistics
+            var totalReadCount = await _context.ChapterReadCounts
+                .CountAsync(c => chapterIds.Contains(c.ChapterId));
 
+            var totalLikeCount = await _context.Like
+                .CountAsync(l => chapterIds.Contains(l.ChapterId));
+
+            var lastUpdated = publishedChapters.Any()
+                ? publishedChapters.Max(c => c.PublishDate)
+                : story.PublishDate;
+
+            // 4. Get author and current user
             var user = await _userManager.GetUserAsync(User);
-            var author = await _userManager.FindByIdAsync(story.UserId);
+
+            var author = await _userManager
+                .FindByIdAsync(story.UserId);
 
             var readingLists = new List<ReadingList>();
 
             Guid currentListId = Guid.Empty;
 
-            var totalReadCount = chapterReadCounts.Sum(c => c.Count);
+            bool isInMyLibrary = false;
 
-            // Only load personal data for authenticated users.
+            var savedReadingListIds = new List<Guid>();
+
+            // 5. Get personal reading lists
             if (user != null)
             {
-                var userId = user.Id;
-
                 readingLists = await _context.ReadingLists
-                    .Where(rl => rl.UserId == userId)
-                    .Select(rl => new ReadingList
+                    .Where(r => r.UserId == user.Id)
+                    .Select(r => new ReadingList
                     {
-                        ReadingListsId = rl.ReadingListsId,
-                        Name = rl.Name
+                        ReadingListsId = r.ReadingListsId,
+                        Name = r.Name
                     })
                     .ToListAsync();
 
-                currentListId = await _context.ReadingLists
-                    .Where(rl => rl.UserId == userId
-                            && rl.Name == "Current List")
-                    .Select(rl => rl.ReadingListsId)
-                    .FirstOrDefaultAsync();
+                currentListId = readingLists
+                    .FirstOrDefault(r => r.Name == "Current List")
+                    ?.ReadingListsId ?? Guid.Empty;
+
+                // Check My Library
+                isInMyLibrary = await _context.Libraries
+                    .AnyAsync(l =>
+                        l.UserId == user.Id &&
+                        l.StoryId == idStory &&
+                        l.InMyLibrary);
+
+                // Get user's reading list IDs
+                var userReadingListIds = readingLists
+                    .Select(r => r.ReadingListsId)
+                    .ToList();
+
+                // Check saved reading lists
+                savedReadingListIds = await _context.ReadingListStories
+                    .Where(r =>
+                        r.StoryId == idStory &&
+                        userReadingListIds.Contains(r.ReadingListId))
+                    .Select(r => r.ReadingListId)
+                    .ToListAsync();
             }
 
+            // 6. Get suggested stories
+            var suggestedStories = await _context.Stories
+                .AsNoTracking()
+                .Where(s => s.StoryId != idStory)
+                .OrderByDescending(s => s.GenreId == story.GenreId)
+                .ThenByDescending(s => s.PublishDate)
+                .ThenBy(s => s.StoryId)
+                .Take(4)
+                .Select(s => new StoryViewModel
+                {
+                    StoryId = s.StoryId,
+                    StoryTitle = s.StoryTitle,
+                    StoryDescription = s.StoryDescription,
+                    Username = s.Username,
+
+                    GenreName = s.Genre.GenreName,
+                    StatusName = s.Status.StatusName,
+
+                    PublishedChapter = s.Chapters.Count(c =>
+                        c.IsPublished && !c.IsDraft),
+
+                    TotalReadCount = _context.ChapterReadCounts
+                        .Count(r => s.Chapters.Any(c =>
+                            c.ChapterId == r.ChapterId &&
+                            c.IsPublished &&
+                            !c.IsDraft)),
+
+                    TotalLikeCount = _context.Like
+                        .Count(l => s.Chapters.Any(c =>
+                            c.ChapterId == l.ChapterId &&
+                            c.IsPublished &&
+                            !c.IsDraft)),
+
+                    Medium = s.Medium == null
+                        ? null!
+                        : new Medium
+                        {
+                            FileName = s.Medium.FileName,
+                            Extension = s.Medium.Extension
+                        }
+                })
+                .ToListAsync();
+
+            // 7. Build StoryViewModel
             var storyVM = new StoryViewModel
             {
                 StoryId = story.StoryId,
                 StoryTitle = story.StoryTitle,
                 StoryDescription = story.StoryDescription,
-                SuggestedStories = suggestStories,
-                TotalReadCount = totalReadCount,
-                ReadingLists = readingLists,
+
                 UserId = story.UserId,
                 Username = story.Username,
-                ProfilePicture = string.IsNullOrWhiteSpace(author?.ProfilePicture)
+
+                ProfilePicture = string.IsNullOrWhiteSpace(
+                    author?.ProfilePicture)
                     ? "~/assets/img/default_avatar.jpg"
                     : author.ProfilePicture,
-                CurrentListId = currentListId,
-                StatusName = story.Status.StatusName,
+
+                PublishDate = story.PublishDate,
+                LastUpdated = lastUpdated,
+
+                TotalReadCount = totalReadCount,
+                TotalLikeCount = totalLikeCount,
+                PublishedChapter = publishedChapters.Count,
+
+                GenreId = story.GenreId,
                 GenreName = story.Genre.GenreName,
+
+                TagId = story.TagId,
                 TagName = story.Tag.TagName,
-                Medium = new Medium
-                {
-                    FileName = story.Medium.FileName,
-                    Extension = story.Medium.Extension
-                },
-                Chapters = story.Chapters
-                    .Where(c => c.IsPublished && !c.IsDraft)
-                    .OrderBy(c => c.Position)
-                    .ThenBy(c => c.ChapterId)
+
+                StatusId = story.StatusId,
+                StatusName = story.Status.StatusName,
+
+                Medium = story.Medium!,
+
+                ReadingLists = readingLists,
+                CurrentListId = currentListId,
+
+                IsInMyLibrary = isInMyLibrary,
+                SavedReadingListIds = savedReadingListIds,
+
+                SuggestedStories = suggestedStories,
+
+                Chapters = publishedChapters
                     .Select(c => new ChapterViewModel
                     {
                         ChapterId = c.ChapterId,
                         ChapterTitle = c.ChapterTitle,
                         Position = c.Position,
                         PublishDate = c.PublishDate,
-                        IsPublished = c.IsPublished
+                        IsPublished = c.IsPublished,
+                        IsDraft = c.IsDraft
                     })
                     .ToList()
             };

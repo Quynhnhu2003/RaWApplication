@@ -1,264 +1,459 @@
-﻿@model RaWMVC.ViewModels.StoryViewModel
+﻿
+@model RaWMVC.ViewModels.StoryViewModel
+@using RaWMVC.ViewModels
 
 @{
-    var isAuthenticated =
-        User.Identity?.IsAuthenticated == true;
+    ViewData["Title"] = Model.StoryTitle;
 
-    var returnUrl =
-        Url.Action("Detail", "Story",
-            new { idStory = Model.StoryId });
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
 
-    var firstChapter = Model.Chapters?.FirstOrDefault();
+    var returnUrl = Url.Action("Detail", "Story",
+        new { idStory = Model.StoryId });
 
-    var coverUrl =
-        Model.Medium != null &&
+    var chapters = Model.Chapters ?? new List<ChapterViewModel>();
+    var firstChapter = chapters.FirstOrDefault();
+
+    var coverUrl = Model.Medium != null &&
         !string.IsNullOrWhiteSpace(Model.Medium.FileName)
-            ? $"~/storyImg/{Model.Medium.FileName}.{Model.Medium.Extension}"
-            : "~/assets/img/img_cover_Fantasy.jpg";
+        ? $"~/storyImg/{Model.Medium.FileName}.{Model.Medium.Extension}"
+        : "~/assets/img/img_cover_Fantasy.jpg";
+
+    var avatarUrl = string.IsNullOrWhiteSpace(Model.ProfilePicture)
+        ? "~/assets/img/default_avatar.jpg"
+        : Model.ProfilePicture;
+
+    var statusClass = Model.StatusName switch
+    {
+        "Completed" => "status-completed",
+        "Ongoing" => "status-ongoing",
+        "On Hiatus" => "status-hiatus",
+        _ => "status-default"
+    };
 }
 
-<main>
-    <div class="top_story_details d-flex w-100">
-        <img src="@Url.Content("~/storyImg/" + Model.Medium.FileName+ "." + Model.Medium.Extension)"
-                alt=""
-                class="cover_story me-5" />
-        <div class="infor_story w-75">
-            <h3 class="w-100 fw-bold">
-                @Model.StoryTitle
-            </h3>
-            <ul class="tags_story d-flex mt-4">
-                <li>
-                    <a class="text-decoration-none text-white ms-2 bg-success border rounded-pill"
-                        href="#">@Model.StatusName</a>
-                </li>
-                <li>
-                    <a class="text-decoration-none text-white ms-2 bg-danger border rounded-pill"
-                        href="#">@Model.TagName</a>
-                </li>
-                <li>
-                    <a class="text-decoration-none text-white ms-2 bg-secondary border rounded-pill"
-                        href="#">@Model.GenreName</a>
-                </li>
-            </ul>
-            <div class="author d-flex align-items-center mt-4">
-                <img src="@Url.Content(
-                    string.IsNullOrWhiteSpace(Model.ProfilePicture)
-                        ? "~/assets/img/default_avatar.jpg"
-                        : Model.ProfilePicture)"
-                    alt="Author avatar" />
-                <p class="fst-italic ms-3 text-center">@Model.Username</p>
-            </div>
-            <div class="profile_infor d-flex mt-4">
-                <div class="reader me-2">
-                    <i class="fa-solid fa-book-open-reader"></i> @Model.TotalReadCount
-                </div>
-                <div class="rate me-2"><i class="fa-solid fa-star"></i> 100K</div>
-                <div class="chapter"><i class="fa-solid fa-list-ol"></i> @Model.Chapters.Count()</div>
-            </div>
-            <p class="description mt-4">
-                @Model.StoryDescription
-            </p>
-            <div class="btn_group mt-4 d-flex w-100">
+<link rel="stylesheet"
+      href="~/assets/css/story-detail.css"
+      asp-append-version="true" />
 
-                <!-- Start Reading -->
+<main class="raw-detail-page"
+      id="rawStoryDetail"
+      data-story-id="@Model.StoryId"
+      data-library-url="@Url.Action("AddStory", "Library")"
+      data-report-url="@Url.Action("ReportStory", "Report")"
+      data-avatar-fallback="@Url.Content("~/assets/img/default_avatar.jpg")"
+      data-cover-fallback="@Url.Content("~/assets/img/img_cover_Fantasy.jpg")">
+
+    <!-- Breadcrumb -->
+    <div class="raw-detail-breadcrumb" aria-label="Breadcrumb">
+        <a asp-controller="Home" asp-action="Index">
+            Home
+        </a>
+
+        <i class="fa-solid fa-chevron-right"></i>
+
+        <a asp-controller="Home"
+           asp-action="FullSearch"
+           asp-route-genreIds="@Model.GenreId">
+            @Model.GenreName
+        </a>
+
+        <i class="fa-solid fa-chevron-right"></i>
+
+        <span aria-current="page">@Model.StoryTitle</span>
+    </div>
+
+    <!-- Story overview -->
+    <section class="raw-detail-hero">
+
+        <div class="raw-detail-cover-wrapper">
+            <img src="@Url.Content(coverUrl)"
+                 alt="@Model.StoryTitle cover"
+                 class="raw-detail-cover"
+                 data-fallback="cover" />
+        </div>
+
+        <div class="raw-detail-information">
+
+            <div class="raw-detail-meta">
+                <span class="raw-detail-status @statusClass">
+                    <span class="raw-status-dot"></span>
+                    @Model.StatusName
+                </span>
+
+                <span class="raw-detail-updated">
+                    Updated @Model.LastUpdated.ToString("MMM dd, yyyy")
+                </span>
+            </div>
+
+            <h1 class="raw-detail-title">
+                @Model.StoryTitle
+            </h1>
+
+            <!-- Author -->
+            <a class="raw-detail-author"
+               asp-controller="Profile"
+               asp-action="Index"
+               asp-route-userId="@Model.UserId">
+
+                <img src="@Url.Content(avatarUrl)"
+                     alt="Author avatar"
+                     data-fallback="avatar" />
+
+                <div>
+                    <span class="raw-author-name">
+                        @Model.Username
+                    </span>
+
+                    <span class="raw-author-label">
+                        Author
+                    </span>
+                </div>
+            </a>
+
+            <!-- Statistics -->
+            <div class="raw-detail-stats">
+
+                <div class="raw-detail-stat">
+                    <span class="raw-stat-value">
+                        <i class="fa-regular fa-eye"></i>
+                        @Model.TotalReadCount.ToString("N0")
+                    </span>
+                    <span class="raw-stat-label">Reads</span>
+                </div>
+
+                <div class="raw-detail-stat">
+                    <span class="raw-stat-value">
+                        <i class="fa-regular fa-heart"></i>
+                        @Model.TotalLikeCount.ToString("N0")
+                    </span>
+                    <span class="raw-stat-label">Likes</span>
+                </div>
+
+                <div class="raw-detail-stat">
+                    <span class="raw-stat-value">
+                        <i class="fa-solid fa-book-open"></i>
+                        @chapters.Count.ToString("N0")
+                    </span>
+                    <span class="raw-stat-label">Chapters</span>
+                </div>
+
+            </div>
+
+            <!-- Description -->
+            <div class="raw-detail-description">
+                <h2>About this story</h2>
+
+                <p>@(string.IsNullOrWhiteSpace(Model.StoryDescription)
+                    ? "No description available."
+                    : Model.StoryDescription)</p>
+            </div>
+
+            <!-- Genre and Tag -->
+            <div class="raw-detail-tags">
+
+                <a asp-controller="Home"
+                   asp-action="FullSearch"
+                   asp-route-genreIds="@Model.GenreId">
+                    @Model.GenreName
+                </a>
+
+                <a asp-controller="Home"
+                   asp-action="FullSearch"
+                   asp-route-tagIds="@Model.TagId">
+                    @Model.TagName
+                </a>
+
+            </div>
+
+            <!-- Actions -->
+            <div class="raw-detail-actions">
 
                 @if (firstChapter != null)
                 {
-                    <a class="btn_link text-center"
-                    asp-area=""
-                    asp-controller="Chapter"
-                    asp-action="Detail"
-                    asp-route-idChapter="@firstChapter.ChapterId">
+                    <a class="raw-detail-btn raw-btn-primary"
+                       asp-controller="Chapter"
+                       asp-action="Detail"
+                       asp-route-idChapter="@firstChapter.ChapterId">
 
+                        <i class="fa-solid fa-book-open"></i>
                         Start reading
-
                     </a>
                 }
                 else
                 {
-                    <span class="btn_link text-center"
-                        style="opacity: 0.5; cursor: not-allowed;"
-                        aria-disabled="true">
+                    <span class="raw-detail-btn raw-btn-disabled"
+                          aria-disabled="true">
 
+                        <i class="fa-solid fa-book-open"></i>
                         No chapters available
-
                     </span>
                 }
 
-                <!-- Library -->
 
                 @if (isAuthenticated)
                 {
+                    <div class="dropdown raw-library-dropdown">
+
+                        <button type="button"
+                                id="rawLibraryButton"
+                                class="raw-detail-btn raw-btn-outline @(Model.IsInMyLibrary ? "is-saved" : "")"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false">
+
+                            <i id="rawLibraryIcon"
+                            class="fa-solid @(Model.IsInMyLibrary ? "fa-check" : "fa-plus")">
+                            </i>
+
+                            <span>Add to library</span>
+
+                            <i class="fa-solid fa-chevron-down raw-small-icon"></i>
+                        </button>
+
+                        <ul class="dropdown-menu raw-library-menu">
+
+                            <li class="raw-library-heading">
+                                Save this story
+                            </li>
+
+                            @if (Model.CurrentListId.HasValue &&
+                                Model.CurrentListId.Value != Guid.Empty)
+                            {
+                                <li>
+                                    <button type="button"
+                                            class="dropdown-item raw-library-option @(Model.IsInMyLibrary ? "is-saved" : "")"
+                                            data-add-library="true"
+                                            data-library-type="my-library"
+                                            data-list-id="@Model.CurrentListId"
+                                            data-saved="@(Model.IsInMyLibrary ? "true" : "false")">
+
+                                        <i class="fa-solid fa-bookmark"></i>
+
+                                        <span class="raw-library-name">
+                                            My Library
+                                        </span>
+
+                                        <i class="fa-solid fa-check raw-library-check"></i>
+                                    </button>
+                                </li>
+                            }
+
+                            @if (Model.ReadingLists != null)
+                            {
+                                @foreach (var list in Model.ReadingLists
+                                    .Where(r => r.Name != "Current List"))
+                                {
+                                    var isSaved = Model.SavedReadingListIds
+                                        .Contains(list.ReadingListsId);
+
+                                    <li>
+                                        <button type="button"
+                                                class="dropdown-item raw-library-option @(isSaved ? "is-saved" : "")"
+                                                data-add-library="true"
+                                                data-library-type="reading-list"
+                                                data-list-id="@list.ReadingListsId"
+                                                data-saved="@(isSaved ? "true" : "false")">
+
+                                            <i class="fa-solid fa-list"></i>
+
+                                            <span class="raw-library-name">
+                                                @list.Name
+                                            </span>
+
+                                            <i class="fa-solid fa-check raw-library-check"></i>
+                                        </button>
+                                    </li>
+                                }
+                            }
+
+                        </ul>
+                    </div>
+
                     <button type="button"
-                            class="ranking d-flex shadow p-1 mb-5 rounded
-                                text-decoration-none text-dark fs-5 w-75
-                                align-items-center justify-content-center"
-                            style="background-color: white;"
-                            data-bs-toggle="modal"
-                            data-bs-target="#exampleModal"
-                            onclick="openModalReport('@Model.StoryId')">
+                            class="raw-detail-btn raw-btn-icon"
+                            id="rawReportStory"
+                            title="Report story"
+                            aria-label="Report story">
 
-                        <i class="fa-regular fa-flag p-3"></i>
-                        <p class="mt-3">Report</p>
-
+                        <i class="fa-regular fa-flag"></i>
                     </button>
                 }
                 else
                 {
-                    <a class="ranking d-flex shadow p-1 mb-5 rounded
-                            text-decoration-none text-dark fs-5 w-75
-                            align-items-center justify-content-center"
-                    style="background-color: white;"
-                    asp-area="Identity"
-                    asp-page="/Account/Login"
-                    asp-route-returnUrl="@returnUrl">
+                    <a class="raw-detail-btn raw-btn-outline"
+                       asp-area="Identity"
+                       asp-page="/Account/Login"
+                       asp-route-returnUrl="@returnUrl">
 
-                        <i class="fa-regular fa-flag p-3"></i>
-                        <p class="mt-3">Report</p>
+                        <i class="fa-solid fa-plus"></i>
+                        Add to library
+                    </a>
 
+                    <a class="raw-detail-btn raw-btn-icon"
+                       asp-area="Identity"
+                       asp-page="/Account/Login"
+                       asp-route-returnUrl="@returnUrl"
+                       title="Report story"
+                       aria-label="Report story">
+
+                        <i class="fa-regular fa-flag"></i>
                     </a>
                 }
+            </div>
+        </div>
 
+    </section>
+
+    <!-- Bottom section -->
+    <div class="raw-detail-bottom">
+
+        <!-- Table of contents -->
+        <section class="raw-toc">
+
+            <div class="raw-section-heading">
+                <div>
+                    <h2>Table of contents</h2>
+                    <p>@chapters.Count published chapters</p>
+                </div>
+
+                @if (chapters.Any())
+                {
+                    <button type="button"
+                            class="raw-toc-sort"
+                            id="rawChapterSort">
+
+                        <i class="fa-solid fa-arrow-down-wide-short"></i>
+                        <span>Ascending</span>
+                    </button>
+                }
             </div>
 
-        </div>
-    </div>
-    <div class="bottom_story_details d-flex w-auto justify-content-between mt-5">
-        <div class="toc w-50">
-            @if (Model.Chapters.Any())
+            @if (chapters.Any())
             {
-                <ul class="chapter ms-5 shadow p-3 mb-5 bg-body-tertiary rounded">
-                    @foreach (var chapter in Model.Chapters)
+                <div class="raw-chapter-list" id="rawChapterList">
+
+                    @foreach (var chapter in chapters)
                     {
-                        <li class="w-100 pe-4">
-                            <a href="@Url.Action("Detail", "Chapter", new { idChapter = chapter.ChapterId })" class="d-flex text-decoration-none text-dark w-100 justify-content-between">
-                                <p>@chapter.ChapterTitle</p>
-                                <span class="float-end fst-italic">@chapter.PublishDate</span>
-                            </a>
-                        </li>
+                        <a class="raw-chapter-row"
+                           asp-controller="Chapter"
+                           asp-action="Detail"
+                           asp-route-idChapter="@chapter.ChapterId"
+                           data-position="@chapter.Position">
+
+                            <span class="raw-chapter-number">
+                                @chapter.Position.ToString("D2")
+                            </span>
+
+                            <div class="raw-chapter-information">
+
+                                <span class="raw-chapter-title">
+                                    @chapter.ChapterTitle
+                                </span>
+
+                                <time datetime="@chapter.PublishDate.ToString("yyyy-MM-dd")">
+                                    @chapter.PublishDate.ToString("MMM dd, yyyy")
+                                </time>
+
+                            </div>
+
+                            <i class="fa-solid fa-chevron-right raw-chapter-arrow"></i>
+                        </a>
                     }
-                </ul>
+
+                </div>
             }
             else
             {
-                <ul class="chapter ms-5 shadow p-3 mb-5 bg-body-tertiary rounded">
-                    <li class="w-100 pe-4">No chapters available.</li>
-                </ul>
+                <div class="raw-chapter-empty">
+
+                    <i class="fa-solid fa-book-open"></i>
+
+                    <h3>No chapters yet</h3>
+
+                    <p>
+                        The author hasn't published any chapters.
+                        Check back later for updates.
+                    </p>
+
+                </div>
             }
-        </div>
-        <div class="right_container w-50 me-5 ms-5">
-            <button type="button" class="ranking d-flex shadow p-1 mb-5 rounded text-decoration-none text-dark fs-5 w-75 align-items-center justify-content-center"
-                    style="background-color: white;"
-                    data-bs-toggle="modal" 
-                    data-bs-target="#exampleModal"
-                    onclick="openModalReport('@Model.StoryId')">
-                <i class="fa-regular fa-flag p-3"></i>
-                <p class="mt-3">Report</p>
-            </button>
-            <div class="rcm_story">
-                <h3>You may also like</h3>
-                <div class="also_like_story shadow p-3 mb-5 bg-body-tertiary rounded">
-                    @foreach(var story in Model.SuggestedStories)
-                    {
-                        <a href="@Url.Action("Detail", "Story", new { idStory = story.StoryId })" class="text-decoration-none text-dark">
-                            <div class="also_like_item d-flex w-100">
-                                <img src="@Url.Content("~/storyImg/" + story.Medium.FileName + "." + story.Medium.Extension)"
-                                     alt="Cover image" />
-                                <div class="infor_item ms-4">
-                                    <strong>
-                                        @story.StoryTitle
-                                    </strong>
-                                    <div class="profile_infor d-flex mt-4">
-                                        <div class="reader me-2">
-                                            <i class="fa-solid fa-book-open-reader"></i> 123K
-                                        </div>
-                                        <div class="rate me-2">
-                                            <i class="fa-solid fa-star"></i> 100K
-                                        </div>
-                                        <div class="chapter">
-                                            <i class="fa-solid fa-list-ol"></i> 23
-                                        </div>
-                                    </div>
-                                    <p class="description mt-4">
-                                        @story.StoryDescription
-                                    </p>
-                                </div>
-                            </div>
-                        </a>
-                    }
+
+        </section>
+
+        <!-- Suggested stories -->
+        <aside class="raw-detail-suggestions">
+
+            <div class="raw-section-heading">
+                <div>
+                    <h2>You may also like</h2>
+                    <p>Discover more stories</p>
                 </div>
             </div>
-        </div>
+
+            <div class="raw-suggestion-list">
+
+                @if (Model.SuggestedStories != null)
+                {
+                    @foreach (var story in Model.SuggestedStories)
+                    {
+                        var suggestedCover =
+                            story.Medium != null &&
+                            !string.IsNullOrWhiteSpace(story.Medium.FileName)
+                            ? $"~/storyImg/{story.Medium.FileName}.{story.Medium.Extension}"
+                            : "~/assets/img/img_cover_Fantasy.jpg";
+
+                        <a class="raw-suggestion-card"
+                           asp-controller="Story"
+                           asp-action="Detail"
+                           asp-route-idStory="@story.StoryId">
+
+                            <img src="@Url.Content(suggestedCover)"
+                                 alt="@story.StoryTitle cover"
+                                 loading="lazy"
+                                 data-fallback="cover" />
+
+                            <div class="raw-suggestion-information">
+
+                                <h3>@story.StoryTitle</h3>
+
+                                <p>@story.Username</p>
+
+                                <span class="raw-suggestion-genre">
+                                    @story.GenreName
+                                </span>
+
+                                <div class="raw-suggestion-stats">
+
+                                    <span title="Reads">
+                                        <i class="fa-regular fa-eye"></i>
+                                        @story.TotalReadCount.ToString("N0")
+                                    </span>
+
+                                    <span title="Likes">
+                                        <i class="fa-regular fa-heart"></i>
+                                        @story.TotalLikeCount.ToString("N0")
+                                    </span>
+
+                                    <span title="Chapters">
+                                        <i class="fa-solid fa-book-open"></i>
+                                        @story.PublishedChapter
+                                    </span>
+
+                                </div>
+                            </div>
+
+                        </a>
+                    }
+                }
+
+            </div>
+
+        </aside>
+
     </div>
+
 </main>
 
 @section Scripts {
-    <script>
-    const isAuthenticated =
-        @(isAuthenticated ? "true" : "false");
-
-    const loginUrl = @Html.Raw(
-        System.Text.Json.JsonSerializer.Serialize(
-            Url.Page(
-                "/Account/Login",
-                new
-                {
-                    area = "Identity",
-                    returnUrl = returnUrl
-                }
-            )
-        )
-    );
-
-    function requireLogin() {
-        if (!isAuthenticated) {
-            window.location.href = loginUrl;
-            return false;
-        }
-
-        return true;
-    }
-
-        function addToLibrary(storyId, addToLibrary = true, readingListId = null) {
-            var currentListId = '@Model.CurrentListId';
-            let addToMyLibrary = document.getElementById("myLibraryCheckbox").checked;
-
-            $.ajax({
-                url: "/Library/AddStory",
-                type: 'POST',
-                data: {
-                    storyId: storyId,
-                    addToLibrary: addToMyLibrary,
-                    readingListId: readingListId
-                },
-                success: function () {
-                    alert("Story added to your library and selected reading list!");
-                    window.location.reload();
-                },
-                error: function (xhr) {
-                    console.log(xhr.responseText);
-                    if (xhr.status === 400) {
-                        alert("This story is already in your library.");
-                    } else {
-                        alert("Failed to add the story.");
-                    }
-                }
-            });
-        }
-       //=== Report ===//
-        function openModalReport(storyId) {
-            $.ajax({
-                type: "GET",
-                url: "/Report/ReportStory",
-                data: { storyId: storyId },
-                success: function (data) {
-                    openModal(data, modalSize.large)
-                },
-                error: function (xhr, status, error) {
-                    console.log("Error loading report modal: " + error);
-                }
-            });
-        }
-
-    </script>
+    <script src="~/assets/js/story-detail.js"
+            asp-append-version="true"></script>
 }

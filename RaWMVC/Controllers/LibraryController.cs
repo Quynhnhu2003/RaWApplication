@@ -47,60 +47,169 @@ namespace RaWMVC.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> AddStory(Guid storyId, bool addToLibrary = true, Guid? readingListId = null)
+        public async Task<IActionResult> AddStory(
+            Guid storyId,
+            bool addToLibrary = true,
+            Guid? readingListId = null)
         {
             var user = await _userManager.GetUserAsync(User);
 
-            var story = await _context.Stories.FindAsync(storyId);
-            if (story == null)
+            if (user == null)
             {
-                Console.WriteLine("Story not found.");
-                return NotFound("Story not found.");
+                return Unauthorized(new
+                {
+                    success = false,
+                    message = "Please log in to continue."
+                });
             }
 
-            // Check if the story is already in the user's library
-            var libraryEntry = await _context.Libraries
-                .FirstOrDefaultAsync(l => l.StoryId == storyId && l.UserId == user.Id && l.InMyLibrary == true);
+            var storyExists = await _context.Stories
+                .AnyAsync(s => s.StoryId == storyId);
 
-            var currentListId = await _context.ReadingLists
-                .Where(rl => rl.UserId == user.Id && rl.Name == "Current List")
-                .Select(rl => rl.ReadingListsId)
-                .FirstOrDefaultAsync();
-
-            if (libraryEntry == null)
+            if (!storyExists)
             {
-                // Add story to the library if not already there
-                var newLibraryEntry = new Library
+                return NotFound(new
                 {
-                    Id = Guid.NewGuid().ToString(),
-                    ReadingListsId = readingListId ?? currentListId,
-                    StoryId = storyId,
-                    UserId = user.Id,
-                    InMyLibrary = true,
-                    IsInReadingList = false
-                };
-                await _context.Libraries.AddAsync(newLibraryEntry);
+                    success = false,
+                    message = "Story not found."
+                });
             }
 
-            // Add the story to the selected reading list
-            if (readingListId != null)
-            {
-                var readingListEntry = await _context.ReadingListStories
-                    .FirstOrDefaultAsync(rls => rls.StoryId == storyId && rls.ReadingListId == readingListId);
+            // Get user's reading lists
+            var userReadingLists = await _context.ReadingLists
+                .Where(r => r.UserId == user.Id)
+                .ToListAsync();
 
-                if (readingListEntry == null)
+            var currentList = userReadingLists
+                .FirstOrDefault(r => r.Name == "Current List");
+
+            // Validate selected reading list
+            if (readingListId.HasValue &&
+                !userReadingLists.Any(r =>
+                    r.ReadingListsId == readingListId.Value))
+            {
+                return BadRequest(new
                 {
-                    var newReadingListEntry = new ReadingListStory
+                    success = false,
+                    message = "Invalid reading list."
+                });
+            }
+
+            if (!addToLibrary && !readingListId.HasValue)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Please select a library or reading list."
+                });
+            }
+
+            if (addToLibrary && currentList == null)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Your default library is unavailable."
+                });
+            }
+
+            bool changed = false;
+
+            // ========================================
+            // Add to My Library
+            // ========================================
+
+            if (addToLibrary)
+            {
+                var libraryEntry = await _context.Libraries
+                    .Where(l =>
+                        l.StoryId == storyId &&
+                        l.UserId == user.Id)
+                    .OrderByDescending(l => l.InMyLibrary)
+                    .FirstOrDefaultAsync();
+
+                if (libraryEntry == null)
+                {
+                    var newLibraryEntry = new Library
                     {
-                        ReadingListId = readingListId.Value,
-                        StoryId = storyId
+                        Id = Guid.NewGuid().ToString(),
+                        StoryId = storyId,
+                        UserId = user.Id,
+                        ReadingListsId = currentList!.ReadingListsId,
+                        InMyLibrary = true,
+                        IsInReadingList = false
                     };
-                    await _context.ReadingListStories.AddAsync(newReadingListEntry);
+
+                    _context.Libraries.Add(newLibraryEntry);
+
+                    changed = true;
+                }
+                else if (!libraryEntry.InMyLibrary)
+                {
+                    libraryEntry.InMyLibrary = true;
+
+                    changed = true;
+                }
+            }
+
+            // ========================================
+            // Add to selected reading list
+            // ========================================
+
+            if (readingListId.HasValue)
+            {
+                var exists = await _context.ReadingListStories
+                    .AnyAsync(r =>
+                        r.StoryId == storyId &&
+                        r.ReadingListId == readingListId.Value);
+
+                if (!exists)
+                {
+                    _context.ReadingListStories.Add(
+                        new ReadingListStory
+                        {
+                            StoryId = storyId,
+                            ReadingListId = readingListId.Value
+                        });
+
+                    changed = true;
                 }
             }
 
             await _context.SaveChangesAsync();
-            return Ok("Story added to your library and selected reading list.");
+
+            // ========================================
+            // Return actual saved state
+            // ========================================
+
+            var isInMyLibrary = await _context.Libraries
+                .AnyAsync(l =>
+                    l.UserId == user.Id &&
+                    l.StoryId == storyId &&
+                    l.InMyLibrary);
+
+            var userReadingListIds = userReadingLists
+                .Select(r => r.ReadingListsId)
+                .ToList();
+
+            var savedReadingListIds = await _context.ReadingListStories
+                .Where(r =>
+                    r.StoryId == storyId &&
+                    userReadingListIds.Contains(r.ReadingListId))
+                .Select(r => r.ReadingListId)
+                .ToListAsync();
+
+            return Ok(new
+            {
+                success = true,
+                alreadySaved = !changed,
+                isInMyLibrary,
+                savedReadingListIds,
+
+                message = changed
+                    ? "Story saved successfully!"
+                    : "This story is already saved."
+            });
         }
 
 
@@ -114,7 +223,10 @@ namespace RaWMVC.Controllers
             }
 
             var libraryEntry = await _context.Libraries
-                .FirstOrDefaultAsync(l => l.StoryId == storyId && l.Id == user.Id);
+                .FirstOrDefaultAsync(l =>
+                    l.StoryId == storyId &&
+                    l.UserId == user.Id &&
+                    l.InMyLibrary);
 
             if (libraryEntry != null)
             {

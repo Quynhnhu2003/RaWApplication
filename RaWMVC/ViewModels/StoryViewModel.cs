@@ -29,6 +29,9 @@ namespace RaWMVC.ViewModels
 
         public DateTime LastUpdated { get; set; }
         public Guid? CurrentListId { get; set; }
+        public bool IsInMyLibrary { get; set; }
+        public List<Guid> SavedReadingListIds { get; set; } = new();
+        
         public bool HasNotifications { get; set; }
 
         public string UserId { get; set; }
