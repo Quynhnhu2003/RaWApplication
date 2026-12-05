@@ -151,16 +151,27 @@ namespace RaWMVC.Controllers
             return View(searchResultViewModel);
         }
 
-        private async Task<IActionResult> SearchResult(string query, int chapterCountIndex = 0,
-           DateOnly? dateUpdated = null)
+        [HttpPost]
+        public async Task<IActionResult> SearchResult(
+            string? query,
+            int chapterCountIndex = 0,
+            DateOnly? dateUpdated = null)
         {
-            ViewData["SearchString"] = query;
+            if (chapterCountIndex < 0 || chapterCountIndex > 3)
+            {
+                return BadRequest("Invalid chapter count filter.");
+            }
 
-            var searchResultViewModel = await GetDataStory(query, chapterCountIndex, dateUpdated);
+            ViewData["SearchString"] = query ?? string.Empty;
 
-            return PartialView(searchResultViewModel);
+            var searchResultViewModel = await GetDataStory(
+                query ?? string.Empty,
+                chapterCountIndex,
+                dateUpdated
+            );
+
+            return PartialView("SearchResult", searchResultViewModel);
         }
-
         private async Task<SearchViewModel> GetDataStory(string query, int chapterCountIndex = 0,
            DateOnly? dateUpdated = null)
         {
