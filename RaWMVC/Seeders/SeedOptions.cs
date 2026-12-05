@@ -32,6 +32,8 @@ namespace RaWMVC.Seeders
 
         // Library
         public int ReadingListCount { get; set; } = 250;
+        public int ReadingListStoryCount { get; set; } = 1500;
+        public int LibraryStoryCount { get; set; } = 2000;
 
         // Community
         public int PostCount { get; set; } = 300;
