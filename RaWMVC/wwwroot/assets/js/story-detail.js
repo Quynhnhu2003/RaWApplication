@@ -195,8 +195,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
                     data: {
                         storyId: storyId,
-                        addToLibrary: true,
-                        readingListId: button.dataset.listId
+
+                        addToLibrary:
+                            button.dataset.libraryType === "my-library",
+
+                        readingListId:
+                            button.dataset.libraryType === "my-library"
+                                ? ""
+                                : button.dataset.listId,
+
+                        __RequestVerificationToken:
+                            document.querySelector(
+                                '#rawLibraryToken input[name="__RequestVerificationToken"]'
+                            )?.value
                     },
 
                     success: function (response) {

@@ -1,0 +1,66 @@
+
+@model RaWMVC.Data.Entities.ReadingList
+
+<div class="modal-header">
+
+    <h5 class="modal-title">
+        Rename Reading List
+    </h5>
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close">
+    </button>
+
+</div>
+
+<form asp-controller="ReadingList"
+      asp-action="Edit"
+      asp-antiforgery="true"
+      method="post"
+      id="editReadingListForm">
+
+    <input type="hidden"
+           name="id"
+           value="@Model.ReadingListsId" />
+
+    <div class="modal-body">
+
+        <label for="editReadingListName"
+               class="form-label">
+
+            Reading List Name
+
+        </label>
+
+        <input type="text"
+               id="editReadingListName"
+               name="name"
+               value="@Model.Name"
+               class="form-control"
+               maxlength="100"
+               required />
+
+    </div>
+
+    <div class="modal-footer">
+
+        <button type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal">
+
+            Cancel
+
+        </button>
+
+        <button type="submit"
+                class="btn btn-primary">
+
+            Save Changes
+
+        </button>
+
+    </div>
+
+</form>

@@ -1,196 +1,546 @@
-﻿@model List<RaWMVC.Data.Entities.Library>
+﻿
+@model RaWMVC.ViewModels.LibraryPageViewModel
+
 @{
-    ViewData["Title"] = "Index";
-    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "My Library";
+
+    const string fallbackCover =
+        "~/assets/img/img_cover_Fantasy.jpg";
 }
 
-<main>
-    <div class="profile_content">
-        <div class="subnavigate d-flex">
-            <ul class="ms-5">
-                <li class="active">Current read</li>
-                <li>Reading Lists</li>  
-            </ul>
-        </div>
-        <div id="current_read" class="content_table active main_content">
-            <div class="current_read_container">
-                @if (Model != null && Model.Count > 0)
-                {
-                    @foreach (var library in Model)
-                    {
-                        <div class="current_item me-2">
-                            @if (library != null && library.Story != null)
-                            {
-                                if (library.Story.Medium != null)
-                                {
-                                    <img src="@Url.Content("~/storyImg/" + library.Story.Medium.FileName + "." + library.Story.Medium.Extension)"
-                                         alt=""
-                                         class="w-50 ms-5" />
-                                }
-                                else
-                                {
-                                    <p>No medium available for this story.</p>
-                                }
+<link rel="stylesheet"
+      href="~/assets/css/library.css"
+      asp-append-version="true" />
 
-                                <div class="current_content ms-5 mt-3">
-                                    <p class="current_story_name fs-5">
-                                        @library.Story.StoryTitle
-                                    </p>
-                                    <div class="profile_infor d-flex">
-                                        <div class="reader me-3">
-                                            <i class="fa-solid fa-book-open-reader"></i> 123K
-                                        </div>
-                                        <div class="rate me-3">
-                                            <i class="fa-solid fa-star"></i> 100K
-                                        </div>
-                                        <div class="chapter">
-                                            <i class="fa-solid fa-list-ol"></i> 23
-                                        </div>
-                                    </div>
-                                </div>
-                            }
-                        </div>
-                    }
-                }
-                else
-                {
-                    <p>No stories currently being read.</p>
-                }
+<main class="raw-library"
+      id="rawLibraryPage"
+      data-remove-url="@Url.Action("RemoveFromLibrary", "Library")"
+      data-create-url="@Url.Action("Create", "ReadingList")"
+      data-edit-url="@Url.Action("Edit", "ReadingList")"
+      data-delete-url="@Url.Action("Delete", "ReadingList")">
 
-            </div>
-        </div>
-        <div id="reading_lists" class="content_table main_content">
-            <div class="top_list">
-                <!-- Button trigger modal -->
-                <button type="button"
-                        class="btn_add_new"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModal">
-                    New Reading List
-                </button>
-                <!-- Modal -->
-                <div class="modal fade"
-                     id="exampleModal"
-                     tabindex="-1"
-                     aria-labelledby="exampleModalLabel"
-                     aria-hidden="true">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h1 class="modal-title fs-5" id="exampleModalLabel">
-                                    Add new reading list
-                                </h1>
-                                <button type="button"
-                                        class="btn-close"
-                                        data-bs-dismiss="modal"
-                                        aria-label="Close"></button>
-                            </div>
-                            <div class="modal-body">
-                                <p class="fw-bold fs-6 text">
-                                    Give your Reading List a name. It helps to be specific.
-                                </p>
-                                <input type="text"
-                                       name="listName"
-                                       id="listName"
-                                       class="w-100 p-2"
-                                       required />
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button"
-                                        class="btn btn-secondary"
-                                        data-bs-dismiss="modal">
-                                    Close
-                                </button>
-                                <button type="button" class="btn btn-outline-success">
-                                    Create List
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="reading_list_container mt-5">
-                <div class="reading_list_item ps-5 mt-4">
-                    <a href="#" class="d-flex text-dark text-decoration-none">
-                        <img src="~/assets/img/img_cover_Action_and_Adventure.jpg"
-                             alt="" />
-                        <div class="reading_list_infor ms-3">
-                            <p class="fs-5 text fw-bold">List name 1</p>
-                            <span>100</span> stories
-                        </div>
-                    </a>
-                </div>
-                <div class="reading_list_item ps-5 mt-4">
-                    <a href="#" class="d-flex text-dark text-decoration-none">
-                        <img src="~/assets/img/img_cover_Action_and_Adventure.jpg"
-                             alt="" />
-                        <div class="reading_list_infor ms-3">
-                            <p class="fs-5 text fw-bold">List name 2</p>
-                            <span>100</span> stories
-                        </div>
-                    </a>
-                </div>
-                <div class="reading_list_item ps-5 mt-4">
-                    <a href="#" class="d-flex text-dark text-decoration-none">
-                        <img src="~/assets/img/img_cover_Action_and_Adventure.jpg"
-                             alt="" />
-                        <div class="reading_list_infor ms-3">
-                            <p class="fs-5 text fw-bold">List name 3</p>
-                            <span>100</span> stories
-                        </div>
-                    </a>
-                </div>
-                <div class="reading_list_item ps-5 mt-4">
-                    <a href="#" class="d-flex text-dark text-decoration-none">
-                        <img src="~/assets/img/img_cover_Action_and_Adventure.jpg"
-                             alt="" />
-                        <div class="reading_list_infor ms-3">
-                            <p class="fs-5 text fw-bold">List name 4</p>
-                            <span>100</span> stories
-                        </div>
-                    </a>
-                </div>
-                <div class="reading_list_item ps-5 mt-4">
-                    <a href="#" class="d-flex text-dark text-decoration-none">
-                        <img src="~/assets/img/img_cover_Action_and_Adventure.jpg"
-                             alt="" />
-                        <div class="reading_list_infor ms-3">
-                            <p class="fs-5 text fw-bold">List name 5</p>
-                            <span>100</span> stories
-                        </div>
-                    </a>
-                </div>
-                <div class="reading_list_item ps-5 mt-4">
-                    <a href="#" class="d-flex text-dark text-decoration-none">
-                        <img src="~/assets/img/img_cover_Action_and_Adventure.jpg"
-                             alt="" />
-                        <div class="reading_list_infor ms-3">
-                            <p class="fs-5 text fw-bold">List name 6</p>
-                            <span>100</span> stories
-                        </div>
-                    </a>
-                </div>
-            </div>
-        </div>
+    <div id="rawLibraryToken" hidden>
+        @Html.AntiForgeryToken()
     </div>
+
+    <!-- Page Header -->
+
+    <header class="rl-header">
+
+        <div>
+            <span class="rl-eyebrow">YOUR PERSONAL COLLECTION</span>
+
+            <h1>My Library</h1>
+
+            <p>
+                Your favorite stories, all in one place.
+            </p>
+        </div>
+
+        <button type="button"
+                class="rl-btn rl-btn-primary"
+                data-create-list>
+            <span class="rl-plus">+</span>
+            Create Reading List
+        </button>
+
+    </header>
+
+    <!-- Tabs -->
+
+    <div class="rl-tabs"
+         role="tablist"
+         aria-label="Library sections">
+
+        <button type="button"
+                class="rl-tab is-active"
+                id="rlStoriesTab"
+                role="tab"
+                aria-selected="true"
+                aria-controls="rlStoriesPanel"
+                data-library-tab="stories">
+
+            Saved Stories
+
+            <span id="rlStoriesTabCount">
+                @Model.TotalSavedStories
+            </span>
+
+        </button>
+
+        <button type="button"
+                class="rl-tab"
+                id="rlListsTab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="rlListsPanel"
+                tabindex="-1"
+                data-library-tab="lists">
+
+            Reading Lists
+
+            <span id="rlListsTabCount">
+                @Model.TotalReadingLists
+            </span>
+
+        </button>
+
+    </div>
+
+    <!-- Saved Stories -->
+
+    <section id="rlStoriesPanel"
+             class="rl-panel"
+             role="tabpanel"
+             aria-labelledby="rlStoriesTab"
+             data-library-panel="stories">
+
+        <div class="rl-toolbar">
+
+            <div class="rl-search">
+
+                <svg viewBox="0 0 24 24">
+                    <circle cx="10" cy="10" r="6"/>
+                    <path d="m15 15 6 6"/>
+                </svg>
+
+                <input type="search"
+                       id="rlStorySearch"
+                       placeholder="Search stories or authors..."
+                       aria-label="Search saved stories" />
+
+            </div>
+
+            <select id="rlStorySort"
+                    class="rl-select"
+                    aria-label="Sort saved stories">
+
+                <option value="recent">Recently updated</option>
+                <option value="title">Title A–Z</option>
+                <option value="reads">Most read</option>
+                <option value="likes">Most liked</option>
+                <option value="chapters">Most chapters</option>
+
+            </select>
+
+        </div>
+
+        <p class="rl-result-count"
+           id="rlStoryResults"
+           aria-live="polite">
+
+            @Model.TotalSavedStories stories
+
+        </p>
+
+        <div class="rl-story-grid" id="rlStoryGrid">
+
+            @foreach (var story in Model.SavedStories)
+            {
+                <article class="rl-story-card"
+                         data-story-card
+                         data-story-id="@story.StoryId"
+                         data-title="@story.StoryTitle"
+                         data-author="@story.AuthorName"
+                         data-genre="@story.GenreName"
+                         data-status="@story.StatusName"
+                         data-reads="@story.TotalReadCount"
+                         data-likes="@story.TotalLikeCount"
+                         data-chapters="@story.PublishedChapter"
+                         data-updated="@story.LastUpdated.Ticks">
+
+                    <div class="rl-cover-wrap">
+
+                        <a asp-controller="Story"
+                           asp-action="Detail"
+                           asp-route-idStory="@story.StoryId"
+                           class="rl-cover-link">
+
+                            <img src="@Url.Content(story.CoverImageUrl)"
+                                 alt="@story.StoryTitle"
+                                 data-fallback="@Url.Content(fallbackCover)"
+                                 loading="lazy" />
+
+                        </a>
+
+                        <button type="button"
+                                class="rl-remove-story"
+                                data-remove-story="@story.StoryId"
+                                aria-label="Remove @story.StoryTitle from library"
+                                title="Remove from My Library">
+
+                            <svg viewBox="0 0 24 24">
+                                <path d="M6 4h12v17l-6-4-6 4z"/>
+                                <path d="M9 9h6"/>
+                            </svg>
+
+                        </button>
+
+                        @if (!string.IsNullOrWhiteSpace(story.StatusName))
+                        {
+                            <span class="rl-cover-status">
+                                @story.StatusName
+                            </span>
+                        }
+
+                    </div>
+
+                    <div class="rl-story-content">
+
+                        <span class="rl-genre">
+                            @story.GenreName
+                        </span>
+
+                        <a asp-controller="Story"
+                           asp-action="Detail"
+                           asp-route-idStory="@story.StoryId"
+                           class="rl-story-title">
+
+                            @story.StoryTitle
+
+                        </a>
+
+                        <p class="rl-author">
+                            by @story.AuthorName
+                        </p>
+
+                        <div class="rl-story-stats">
+
+                            <span title="Total reads">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/>
+                                    <circle cx="12" cy="12" r="3"/>
+                                </svg>
+                                @story.TotalReadCount.ToString("N0")
+                            </span>
+
+                            <span title="Total likes">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M12 21 4 13C-2 7 6 1 12 8c6-7 14-1 8 5z"/>
+                                </svg>
+                                @story.TotalLikeCount.ToString("N0")
+                            </span>
+
+                            <span title="Published chapters">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/>
+                                </svg>
+                                @story.PublishedChapter
+                            </span>
+
+                        </div>
+
+                        <div class="rl-updated">
+                            Updated @story.LastUpdated.ToString("MMM dd, yyyy")
+                        </div>
+
+                    </div>
+
+                </article>
+            }
+
+        </div>
+
+        <div class="rl-empty"
+             id="rlStoriesEmpty"
+             hidden="@(Model.SavedStories.Count > 0)">
+
+            <span class="rl-empty-icon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M6 4h12v17l-6-4-6 4z"/>
+                </svg>
+            </span>
+
+            <h3>Your library is empty</h3>
+
+            <p>
+                Discover stories and save your favorites here.
+            </p>
+
+            <a asp-controller="Home"
+               asp-action="Index"
+               class="rl-btn rl-btn-primary">
+
+                Discover Stories
+
+            </a>
+
+        </div>
+
+        <div class="rl-empty"
+             id="rlStoryNoResults"
+             hidden>
+
+            <h3>No matching stories</h3>
+
+            <p>Try searching with a different keyword.</p>
+
+            <button type="button"
+                    class="rl-btn rl-btn-secondary"
+                    id="rlClearStorySearch">
+
+                Clear Search
+
+            </button>
+
+        </div>
+
+    </section>
+
+    <!-- Reading Lists -->
+
+    <section id="rlListsPanel"
+             class="rl-panel"
+             role="tabpanel"
+             aria-labelledby="rlListsTab"
+             data-library-panel="lists"
+             hidden>
+
+        <div class="rl-toolbar">
+
+            <div class="rl-search">
+
+                <svg viewBox="0 0 24 24">
+                    <circle cx="10" cy="10" r="6"/>
+                    <path d="m15 15 6 6"/>
+                </svg>
+
+                <input type="search"
+                       id="rlListSearch"
+                       placeholder="Search reading lists..."
+                       aria-label="Search reading lists" />
+
+            </div>
+
+            <select class="rl-select"
+                    id="rlListSort"
+                    aria-label="Sort reading lists">
+
+                <option value="default">Default order</option>
+                <option value="name">Name A–Z</option>
+                <option value="count">Most stories</option>
+
+            </select>
+
+        </div>
+
+        <div class="rl-list-grid" id="rlListGrid">
+
+            @foreach (var list in Model.ReadingLists)
+            {
+                <article class="rl-list-card"
+                         data-list-card
+                         data-list-id="@list.Id"
+                         data-list-name="@list.Name"
+                         data-list-count="@list.StoryCount"
+                         data-is-default="@(list.IsDefault ? "true" : "false")">
+
+                    <a asp-controller="ReadingList"
+                       asp-action="ListStory"
+                       asp-route-idReadingList="@list.Id"
+                       class="rl-list-cover">
+
+                        @if (list.CoverImageUrls.Count > 0)
+                        {
+                            var covers = list.CoverImageUrls.Take(4).ToList();
+
+                            <div class="rl-collage rl-collage-@covers.Count">
+
+                                @foreach (var cover in covers)
+                                {
+                                    <img src="@Url.Content(cover)"
+                                         alt=""
+                                         data-fallback="@Url.Content(fallbackCover)"
+                                         loading="lazy" />
+                                }
+
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="rl-empty-cover">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M3 7h7l2 3h9v10H3z"/>
+                                </svg>
+                            </div>
+                        }
+
+                        @if (list.IsDefault)
+                        {
+                            <span class="rl-default-badge">
+                                Default List
+                            </span>
+                        }
+
+                    </a>
+
+                    <div class="rl-list-content">
+
+                        <a asp-controller="ReadingList"
+                           asp-action="ListStory"
+                           asp-route-idReadingList="@list.Id"
+                           class="rl-list-title">
+
+                            @list.Name
+
+                        </a>
+
+                        <p>
+                            @list.StoryCount
+                            @(list.StoryCount == 1 ? "story" : "stories")
+                        </p>
+
+                        <div class="rl-list-actions">
+
+                            <a asp-controller="ReadingList"
+                               asp-action="ListStory"
+                               asp-route-idReadingList="@list.Id"
+                               class="rl-btn rl-btn-secondary">
+
+                                View List
+
+                            </a>
+
+                            @if (!list.IsDefault)
+                            {
+                                <button type="button"
+                                        class="rl-icon-btn"
+                                        data-edit-list="@list.Id"
+                                        title="Rename list"
+                                        aria-label="Rename @list.Name">
+
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="m4 16 12-12 4 4L8 20H4z"/>
+                                    </svg>
+
+                                </button>
+
+                                <button type="button"
+                                        class="rl-icon-btn rl-danger"
+                                        data-delete-list="@list.Id"
+                                        title="Delete list"
+                                        aria-label="Delete @list.Name">
+
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>
+                                    </svg>
+
+                                </button>
+                            }
+
+                        </div>
+
+                    </div>
+
+                </article>
+            }
+
+            <button type="button"
+                    class="rl-create-card"
+                    data-create-list>
+
+                <span>+</span>
+
+                <strong>Create Reading List</strong>
+
+                <small>Start a new collection</small>
+
+            </button>
+
+        </div>
+
+        <div class="rl-empty"
+             id="rlListNoResults"
+             hidden>
+
+            <h3>No matching reading lists</h3>
+
+            <p>Try a different list name.</p>
+
+        </div>
+
+    </section>
+
+    <!-- Create / Rename / Confirm Dialog -->
+
+    <dialog class="rl-dialog" id="rlDialog">
+
+        <form id="rlDialogForm">
+
+            <header class="rl-dialog-header">
+
+                <h2 id="rlDialogTitle">Reading List</h2>
+
+                <button type="button"
+                        class="rl-dialog-close"
+                        data-close-dialog
+                        aria-label="Close">
+
+                    &times;
+
+                </button>
+
+            </header>
+
+            <div class="rl-dialog-body">
+
+                <p id="rlDialogDescription"></p>
+
+                <div id="rlNameField">
+
+                    <label for="rlDialogName">
+                        Reading List Name
+                    </label>
+
+                    <input type="text"
+                           id="rlDialogName"
+                           maxlength="100"
+                           autocomplete="off"
+                           placeholder="Enter a name" />
+
+                </div>
+
+                <div id="rlDialogError"
+                     class="rl-dialog-error"
+                     role="alert"
+                     hidden>
+                </div>
+
+            </div>
+
+            <footer class="rl-dialog-footer">
+
+                <button type="button"
+                        class="rl-btn rl-btn-secondary"
+                        data-close-dialog>
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        class="rl-btn rl-btn-primary"
+                        id="rlDialogSubmit">
+
+                    Confirm
+
+                </button>
+
+            </footer>
+
+        </form>
+
+    </dialog>
+
+    <div id="rlAnnouncement"
+         class="rl-announcement"
+         role="status"
+         aria-live="polite">
+    </div>
+
 </main>
 
-@section Scripts {
-    <script>
-      document.addEventListener("DOMContentLoaded", function () {
-        const navItems = document.querySelectorAll(".subnavigate ul li");
-        const contentItems = document.querySelectorAll(".content_table");
-
-        navItems.forEach((item, index) => {
-          item.addEventListener("click", function () {
-            navItems.forEach((navItem) => navItem.classList.remove("active"));
-            contentItems.forEach((contentItem) =>
-              contentItem.classList.remove("active")
-            );
-            item.classList.add("active");
-            contentItems[index].classList.add("active");
-          });
-        });
-      });
-    </script>
-}
+<script src="~/assets/js/library.js"
+        asp-append-version="true"
+        defer>
+</script>

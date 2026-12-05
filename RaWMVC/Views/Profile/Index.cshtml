@@ -345,35 +345,168 @@
             });
         }
 
+
         function createReadingList() {
-            let formData = new FormData();
-            formData.append("Name", document.getElementById("readingListName").value);
+
+            const form = document.getElementById(
+                "createReadingListForm"
+            );
+
+            if (!form || !form.reportValidity()) {
+                return;
+            }
+
+            const nameInput = document.getElementById(
+                "readingListName"
+            );
+
+            const errorElement = document.getElementById(
+                "errorMessage"
+            );
+
+            const submitButton = document.getElementById(
+                "createReadingListButton"
+            );
+
+            const name = nameInput.value.trim();
+
+            if (errorElement) {
+                errorElement.textContent = "";
+            }
+
+            if (!name) {
+                if (errorElement) {
+                    errorElement.textContent =
+                        "Reading list name cannot be empty.";
+                }
+
+                return;
+            }
+
+            if (name.length > 100) {
+                if (errorElement) {
+                    errorElement.textContent =
+                        "Reading list name cannot exceed 100 characters.";
+                }
+
+                return;
+            }
+
+            if (submitButton?.disabled) {
+                return;
+            }
+
+            const formData = new FormData(form);
+
+            formData.set("Name", name);
+
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = "Creating...";
+            }
 
             $.ajax({
+
                 type: "POST",
-                url: "/ReadingList/Create",
+
+                url: form.action,
+
                 data: formData,
+
                 processData: false,
+
                 contentType: false,
-                success: function (data) {
-                    if (data.success) {
-                        $('#addReadingListModal').modal('hide');
-                        alert("Reading List added to your library!");
+
+                dataType: "json",
+
+                success: function (response) {
+
+                    if (!response.success) {
+
+                        if (errorElement) {
+                            errorElement.textContent =
+                                response.message ||
+                                "Unable to create reading list.";
+                        }
+
+                        return;
+                    }
+
+                    const modalElement = form.closest(".modal");
+
+                    if (modalElement && window.bootstrap?.Modal) {
+
+                        bootstrap.Modal
+                            .getInstance(modalElement)
+                            ?.hide();
+
+                    }
+
+                    if (typeof window.showToast === "function") {
+
+                        window.showToast(
+                            "success",
+                            "Reading list created",
+                            response.message,
+                            4000
+                        );
+
+                    }
+
+                    setTimeout(function () {
                         window.location.reload();
-                    } else {
-                        alert(data.message);
-                        document.getElementById("errorMessage").innerText = data.message;
-                    }
+                    }, 800);
+
                 },
-                error: function (err) {
-                    if (err.status === 500) {
-                        alert("This reading list is already in your library.");
-                    } else {
-                        alert("Failed to add the reading list.");
+
+                error: function (xhr) {
+
+                    let message = xhr.responseJSON?.message;
+
+                    if (!message) {
+
+                        message = xhr.status === 400
+                            ? "Invalid request. Please reopen the form and try again."
+                            : "Unable to create reading list. Please try again.";
+
                     }
+
+                    if (errorElement) {
+                        errorElement.textContent = message;
+                    }
+
+                },
+
+                complete: function () {
+
+                    if (submitButton) {
+
+                        submitButton.disabled = false;
+
+                        submitButton.textContent =
+                            "Create Reading List";
+
+                    }
+
                 }
+
             });
+
         }
+
+        $(document)
+        .off("submit.rawCreateReadingList", "#createReadingListForm")
+        .on(
+            "submit.rawCreateReadingList",
+            "#createReadingListForm",
+            function (event) {
+
+                event.preventDefault();
+
+                createReadingList();
+
+            }
+        );
 
         //=== Follow function ===//
         function toggleFollow(button) {
