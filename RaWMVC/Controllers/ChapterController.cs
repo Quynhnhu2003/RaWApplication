@@ -247,9 +247,22 @@ namespace RaWMVC.Controllers
                 ReadDate = DateTime.UtcNow
             };
 
-            _context.ChapterReadCounts.Add(chapterRead);
+            await using (var readTransaction =
+            await _context.Database.BeginTransactionAsync())
+            {
+                _context.ChapterReadCounts.Add(chapterRead);
 
-            await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
+
+                await _context.Chapters
+                    .Where(c => c.ChapterId == idChapter)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(
+                            c => c.ReadCount,
+                            c => c.ReadCount + 1));
+
+                await readTransaction.CommitAsync();
+            }
 
             // 5. Real statistics
 
