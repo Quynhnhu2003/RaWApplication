@@ -5,6 +5,8 @@ using RaWMVC.Areas.Identity.Data;
 using RaWMVC.Data;
 using RaWMVC.Data.Entities;
 using RaWMVC.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using System.Data;
 
 namespace RaWMVC.Controllers
 {
@@ -19,49 +21,115 @@ namespace RaWMVC.Controllers
             _userManager = userManager;
         }
 
+
         [HttpPost]
-        public async Task<IActionResult> ToggleFollow(Guid followeeId)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleFollow(string followeeId)
         {
-            var followerId = _userManager.GetUserId(User);
-            if (string.IsNullOrEmpty(followerId))
-            {
-                return Unauthorized();
-            }
+            var currentUser = await _userManager.GetUserAsync(User);
 
-            var existingFollow = await _context.Follows
-                .FirstOrDefaultAsync(f => f.FollowerId == Guid.Parse(followerId) && f.FolloweeId == followeeId);
-
-            if (existingFollow == null)
+            if (currentUser == null)
             {
-                var follow = new Follow
+                return Unauthorized(new
                 {
-                    FollowerId = Guid.Parse(followerId),
-                    FolloweeId = followeeId,
-                    FollowedOn = DateTime.Now
-                };
-
-                _context.Follows.Add(follow);
-
-                var notification = new Notification
-                {
-                    UserId = followeeId.ToString(), // User being followed
-                    Username = User.Identity.Name,
-                    Message = $"{User.Identity.Name} is now following you.",
-                    CreatedDate = DateTime.Now
-                };
-
-                _context.Notifications.Add(notification);
-
-                TempData["Message"] = "You are now following this user.";
+                    success = false,
+                    message = "Please sign in first."
+                });
             }
-            else
+
+            if (!Guid.TryParse(currentUser.Id, out var followerGuid) ||
+                !Guid.TryParse(followeeId, out var followeeGuid))
             {
-                _context.Follows.Remove(existingFollow);
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Invalid user ID."
+                });
             }
 
-            await _context.SaveChangesAsync();
+            if (followerGuid == followeeGuid)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "You cannot follow yourself."
+                });
+            }
 
-            return RedirectToAction("Index", "Profile", new { userId = followeeId });
+            var followee = await _userManager.FindByIdAsync(followeeId);
+
+            if (followee == null)
+            {
+                return NotFound(new
+                {
+                    success = false,
+                    message = "User not found."
+                });
+            }
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable);
+
+            try
+            {
+                var existingFollows = await _context.Follows
+                    .Where(f =>
+                        f.FollowerId == followerGuid &&
+                        f.FolloweeId == followeeGuid)
+                    .ToListAsync();
+
+                bool isFollowing;
+
+                if (existingFollows.Count > 0)
+                {
+                    _context.Follows.RemoveRange(existingFollows);
+
+                    isFollowing = false;
+                }
+                else
+                {
+                    _context.Follows.Add(new Follow
+                    {
+                        Id = Guid.NewGuid(),
+                        FollowerId = followerGuid,
+                        FolloweeId = followeeGuid,
+                        FollowedOn = DateTime.UtcNow
+                    });
+
+                    isFollowing = true;
+                }
+
+                await _context.SaveChangesAsync();
+
+                var followersCount = await _context.Follows
+                    .CountAsync(f => f.FolloweeId == followeeGuid);
+
+                await transaction.CommitAsync();
+
+                return Ok(new
+                {
+                    success = true,
+                    isFollowing,
+                    followersCount,
+                    message = isFollowing
+                        ? "User followed successfully."
+                        : "User unfollowed successfully."
+                });
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+
+                _context.ChangeTracker.Clear();
+
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "Unable to update follow status."
+                });
+            }
         }
+
     }
 }

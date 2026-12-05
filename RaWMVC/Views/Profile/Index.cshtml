@@ -1,8 +1,13 @@
 ﻿@model RaWMVC.ViewModels.ProfileViewModel
+@using System.Security.Claims
 
 @{
     ViewData["Title"] = "Profile";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    var isOwnProfile = string.Equals(
+        User.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+        Model.UserId,
+        StringComparison.OrdinalIgnoreCase);
 }
 
 <main class="main_container">
@@ -16,20 +21,25 @@
                 <div class="setting_profile_left">
                     <p class="mt-3"><span>@Model.UserName</span></p>
                 </div>
+                
                 <div class="more_infor_left">
-                    @if (Model.IsFollowing)
+                    @if (!isOwnProfile)
                     {
-                        <button type="button" class="btn_follow mt-3" onclick="toggleFollow('@Model.UserId', true)">
-                            Unfollow
-                        </button>
-                    }
-                    else
-                    {
-                        <button type="button" class="btn_follow mt-3" onclick="toggleFollow('@Model.UserId', false)">
-                            Follow
+                        <div id="rawFollowToken">
+                            @Html.AntiForgeryToken()
+                        </div>
+
+                        <button type="button"
+                                id="rawFollowButton"
+                                class="btn_follow mt-3"
+                                data-user-id="@Model.UserId"
+                                data-url="@Url.Action("ToggleFollow", "Follow")"
+                                onclick="toggleFollow(this)">
+                            @(Model.IsFollowing ? "Unfollow" : "Follow")
                         </button>
                     }
                 </div>
+
             </div>
             <div class="more_infor_user d-flex justify-content-between">
                 <p class="conversation">
@@ -40,32 +50,34 @@
                     <span>@Model.ReadingListCount</span>
                     Reading Lists
                 </p>
-                <p class="follower">
-                    <span>@Model.FollowersCount</span>
-                    Followers
-                </p>
+                <span id="rawFollowersCount">
+                    @Model.FollowersCount
+                </span>
             </div>
         </div>
-        <div class="coins_user d-flex">
-            <div class="coins_number fs-5 text text-center">
-                <a href="~/Identity/Account/Manage/Index"
-                   class="btn">
-                    Edit profile
-                </a>
+        @if (isOwnProfile)
+        {
+            <div class="coins_user d-flex">
+                <div class="coins_number fs-5 text text-center">
+                    <a href="~/Identity/Account/Manage/Index"
+                    class="btn">
+                        Edit profile
+                    </a>
+                </div>
+                <div class="coins_add">
+                    <a class="text-dark" href="~/Identity/Account/Manage/Index">
+                        <i class="fa-solid fa-gear"></i>
+                    </a>
+                </div>
             </div>
-            <div class="coins_add">
-                <a class="text-dark" href="~/Identity/Account/Manage/Index">
-                    <i class="fa-solid fa-gear"></i>
-                </a>
-            </div>
-        </div>
+        }
     </div>
     <div class="profile_content">
         <div class="subnavigate_profile d-flex">
             <ul class="ms-5">
                 <li class="active">About me</li>
                 <li>Conversation</li>
-                <li>Following</li>
+                <li>Followers</li>
                 <li>Reading Lists</li>
             </ul>
         </div>
@@ -83,9 +95,40 @@
                     <div class="joined text-center">
                         <p>@Model.JoinedDate.ToString("MM - dd - yyyy")</p>
                     </div>
-                    <h4 class="fw-bold mt-2">Following</h4>
-                    <div class="following d-flex flex-wrap">
-                        @* Add following users here *@
+                    
+                    <h4 class="fw-bold mt-2">Followers</h4>
+
+                    <div class="raw-followers-preview"
+                        id="rawFollowersPreview">
+
+                        @if (Model.Follows != null && Model.Follows.Any())
+                        {
+                            @foreach (var follower in Model.Follows)
+                            {
+                                <a class="raw-follower-avatar"
+                                href="@Url.Action("Index", "Profile", new { userId = follower.UserId })"
+                                title="@follower.Username">
+
+                                    <img src="@follower.ProfilePicture"
+                                        alt="@follower.Username"
+                                        loading="lazy"
+                                        onerror="this.onerror=null;this.src='/assets/img/default_avatar.jpg';" />
+                                </a>
+                            }
+
+                            <span class="raw-followers-more"
+                                title="More followers"
+                                hidden>
+                                ...
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">
+                                No followers yet.
+                            </span>
+                        }
+
                     </div>
                     <h4 class="fw-bold mt-2">Share</h4>
                     <div class="share justify-content-evenly mb-3">
@@ -333,20 +376,79 @@
         }
 
         //=== Follow function ===//
-        function toggleFollow(followeeId) {
+        function toggleFollow(button) {
+            if (button.disabled) {
+                return;
+            }
+
+            const token = document.querySelector(
+                '#rawFollowToken input[name="__RequestVerificationToken"]'
+            )?.value;
+
+            if (!token) {
+                console.error("Missing anti-forgery token.");
+                return;
+            }
+
+            button.disabled = true;
+
             $.ajax({
                 type: "POST",
-                url: "/Follow/ToggleFollow",
+                url: button.dataset.url,
+
+                dataType: "json",
+
                 data: {
-                    followeeId: followeeId
+                    followeeId: button.dataset.userId,
+                    __RequestVerificationToken: token
                 },
+
                 success: function (data) {
-                    alert("You are now following this user.");
-                    window.location.reload();
+                    if (!data.success) {
+                        return;
+                    }
+
+                    button.textContent = data.isFollowing
+                        ? "Unfollow"
+                        : "Follow";
+
+                    const count = document.getElementById(
+                        "rawFollowersCount"
+                    );
+
+                    if (count) {
+                        count.textContent = data.followersCount;
+                    }
+
+                    if (typeof window.showToast === "function") {
+                        window.showToast(
+                            "success",
+                            "Success",
+                            data.message
+                        );
+                    }
                 },
-                error: function (err) {
-                    console.log("Error: ", err)
-                    alert("You can not to follow your account.");
+
+                error: function (xhr) {
+                    const message =
+                        xhr.responseJSON?.message ||
+                        "Unable to update follow status.";
+
+                    if (typeof window.showToast === "function") {
+                        window.showToast(
+                            "error",
+                            "Error",
+                            message
+                        );
+                    } else {
+                        alert(message);
+                    }
+
+                    console.error(xhr);
+                },
+
+                complete: function () {
+                    button.disabled = false;
                 }
             });
         }

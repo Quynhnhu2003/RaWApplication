@@ -23,11 +23,31 @@ namespace RaWMVC.Controllers
 
         public async Task<IActionResult> Index(string userId)
         {
-            var currentUser = await _userManager.GetUserAsync(User);
+            var currentUser =
+                await _userManager.GetUserAsync(User);
 
-            //=== Get user information of profile ===//
-            var profileUser = await _userManager.FindByIdAsync(userId);
-            if (profileUser == null) return NotFound();
+            if (currentUser == null)
+            {
+                return Challenge();
+            }
+
+            if (!Guid.TryParse(currentUser.Id, out var currentUserId))
+            {
+                return BadRequest();
+            }
+
+            if (!Guid.TryParse(userId, out var profileId))
+            {
+                return BadRequest();
+            }
+
+            var profileUser =
+                await _userManager.FindByIdAsync(userId);
+
+            if (profileUser == null)
+            {
+                return NotFound();
+            }
 
             //=== Check the user's following status ===//
             var isFollowing = await _context.Follows.AnyAsync(f =>
@@ -54,23 +74,17 @@ namespace RaWMVC.Controllers
                 .Select(f => f.FollowerId)
                 .ToListAsync();
 
-            var followViewModels = await Task.WhenAll(followers.Select(async followerId =>
-            {
-                var followerUser = await _userManager.FindByIdAsync(followerId.ToString());
-                return followerUser == null ? null : new FollowViewModel
-                {
-                    UserId = followerUser.Id,
-                    Username = followerUser.UserName,
-                    ProfilePicture = followerUser.ProfilePicture
-                };
-            }));
+            var followViewModels = await GetFollowUsersAsync(followers);
 
             var model = new ProfileViewModel
             {
                 UserId = profileUser.Id,
                 UserName = profileUser.UserName,
-                AvatarUrl = profileUser.ProfilePicture,
-                JoinedDate = profileUser.JoinedDate,
+                AvatarUrl = string.IsNullOrWhiteSpace(
+                    profileUser.ProfilePicture)
+                        ? "/assets/img/default_avatar.jpg"
+                        : profileUser.ProfilePicture,
+                                JoinedDate = profileUser.JoinedDate,
                 IsFollowing = isFollowing,
                 FollowersCount = followersCount,
                 ReadingListCount = readingListCount,
@@ -83,13 +97,13 @@ namespace RaWMVC.Controllers
                         ReadingListsId = rl.ReadingListsId,
                         Name = rl.Name,
                     }).ToListAsync(),
-                Follows = followViewModels.Where(f => f != null).ToList(),
+                Follows = followViewModels,
                 Posts = await _context.Posts
                     .Where(p => p.UserId == userId)
                     .Select(p => new PostViewModel
                     {
                         PostId = p.PostId,
-                        Username = currentUser.UserName,
+                        Username = profileUser.UserName,
                         ProfilePicture = profileUser.ProfilePicture,
                         PostContent = p.PostContent,
                         CreateOn = p.CreateOn,
@@ -110,30 +124,64 @@ namespace RaWMVC.Controllers
             return View(model);
         }
 
+        [HttpGet]
         public async Task<IActionResult> FollowList(string userId)
         {
-            var user = await _userManager.FindByIdAsync(userId);
-            if (user == null) return NotFound();
+            if (!Guid.TryParse(userId, out var profileId))
+            {
+                return BadRequest();
+            }
 
-            //=== Get a list of followers from the follow table ===// 
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
             var followers = await _context.Follows
-                .Where(f => f.FolloweeId == Guid.Parse(userId))
+                .AsNoTracking()
+                .Where(f => f.FolloweeId == profileId)
                 .Select(f => f.FollowerId)
+                .Distinct()
                 .ToListAsync();
 
-            //=== Get information from RaWMVCUser based on each FollowerId ===//
-            var followUsers = await Task.WhenAll(followers.Select(async followerId =>
-            {
-                var followerUser = await _userManager.FindByIdAsync(followerId.ToString());
-                return followerUser == null ? null : new FollowViewModel
-                {
-                    UserId = followerUser.Id,
-                    Username = followerUser.UserName,
-                    ProfilePicture = followerUser.ProfilePicture
-                };
-            }));
+            var followUsers =
+                await GetFollowUsersAsync(followers);
 
-            return PartialView("_FollowList", followUsers.Where(f => f != null).ToList());
+            return PartialView("_FollowList", followUsers);
         }
+
+        private async Task<List<FollowViewModel>> GetFollowUsersAsync(
+            List<Guid> userIds)
+        {
+            var ids = userIds
+                .Distinct()
+                .Select(id => id.ToString())
+                .ToList();
+
+            if (ids.Count == 0)
+            {
+                return new List<FollowViewModel>();
+            }
+
+            var users = await _userManager.Users
+                .AsNoTracking()
+                .Where(u => ids.Contains(u.Id))
+                .OrderBy(u => u.UserName)
+                .Select(u => new FollowViewModel
+                {
+                    UserId = u.Id,
+                    Username = u.UserName,
+                    ProfilePicture =
+                        string.IsNullOrWhiteSpace(u.ProfilePicture)
+                            ? "/assets/img/default_avatar.jpg"
+                            : u.ProfilePicture
+                })
+                .ToListAsync();
+
+            return users;
+        }
+
     }
 }

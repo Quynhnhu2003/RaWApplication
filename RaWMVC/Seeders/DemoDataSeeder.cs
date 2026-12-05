@@ -224,6 +224,15 @@ public static class DemoDataSeeder
             userManager,
             options);
 
+        // Step 10: Follows
+        Console.WriteLine(
+            "Step 10: Seeding follows...");
+
+        await FollowSeeder.SeedAsync(
+            dbContext,
+            userManager,
+            options);
+
         Console.WriteLine("==============================");
         Console.WriteLine("DEMO SEEDING COMPLETED");
         Console.WriteLine("==============================");
