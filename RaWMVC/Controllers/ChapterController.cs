@@ -39,7 +39,7 @@ namespace RaWMVC.Controllers
         {
             try
             {
-                var countChap = await _context.Chapters.CountAsync();
+                // var countChap = await _context.Chapters.CountAsync();
 
                 // Check if the story exists
                 bool storyExists = await _context.Stories.AnyAsync(s => s.StoryId == ChapterVM.StoryId);
@@ -48,12 +48,16 @@ namespace RaWMVC.Controllers
                     return Json(new { success = false, message = "Story not found." });
                 }
 
+                var maxPosition = await _context.Chapters
+                    .Where(c => c.StoryId == ChapterVM.StoryId)
+                    .MaxAsync(c => (int?)c.Position) ?? 0;
+
                 var Chapter = new Chapter
                 {
                     ChapterId = ChapterVM.ChapterId,
                     ChapterTitle = ChapterVM.ChapterTitle.Trim(),
                     ChapterContent = ChapterVM.ChapterContent,
-                    Position = countChap + 1,
+                    Position = maxPosition + 1,
                     PublishDate = DateTime.Now,
                     StoryId = ChapterVM.StoryId,
                     IsPublished = isPublish,
@@ -136,7 +140,8 @@ namespace RaWMVC.Controllers
                     var currentPosition = ChapterVM.Position;
 
                     var listChapter = await _context.Chapters
-                        .Where(x => x.Position > currentPosition)
+                        .Where(x => x.StoryId == ChapterVM.StoryId
+                                && x.Position > currentPosition)
                         .ToListAsync();
 
                     if (listChapter != null && listChapter.Count > 0)
@@ -186,7 +191,7 @@ namespace RaWMVC.Controllers
                 })
                 .FirstOrDefaultAsync();
 
-            if (chapter == null || !chapter.IsPublished)
+            if (chapter == null || !chapter.IsPublished || chapter.IsDraft)
             {
                 return NotFound();
             }

@@ -183,6 +183,13 @@ public static class DemoDataSeeder
             userManager,
             environment,
             options);
+        
+        // Step 6: Chapters
+        Console.WriteLine("Step 6: Seeding chapters...");
+
+        await ChapterSeeder.SeedAsync(
+            dbContext,
+            options);
 
         Console.WriteLine("==============================");
         Console.WriteLine("DEMO SEEDING COMPLETED");

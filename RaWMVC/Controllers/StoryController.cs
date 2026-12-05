@@ -363,7 +363,10 @@ Console.WriteLine("======================================");
                 return NotFound();
             }
 
-            var chapterIds = story.Chapters.Select(c => c.ChapterId).ToList();
+            var chapterIds = story.Chapters
+                .Where(c => c.IsPublished && !c.IsDraft)
+                .Select(c => c.ChapterId)
+                .ToList();
 
             var chapterReadCounts = await _context.ChapterReadCounts
                 .Where(cr => chapterIds.Contains(cr.ChapterId))
@@ -376,6 +379,7 @@ Console.WriteLine("======================================");
                 .ToListAsync();
 
             var user = await _userManager.GetUserAsync(User);
+            var author = await _userManager.FindByIdAsync(story.UserId);
 
             var readingLists = new List<ReadingList>();
 
@@ -414,9 +418,9 @@ Console.WriteLine("======================================");
                 ReadingLists = readingLists,
                 UserId = story.UserId,
                 Username = story.Username,
-                ProfilePicture = string.IsNullOrWhiteSpace(user?.ProfilePicture)
+                ProfilePicture = string.IsNullOrWhiteSpace(author?.ProfilePicture)
                     ? "~/assets/img/default_avatar.jpg"
-                    : user.ProfilePicture,
+                    : author.ProfilePicture,
                 CurrentListId = currentListId,
                 StatusName = story.Status.StatusName,
                 GenreName = story.Genre.GenreName,
@@ -427,16 +431,17 @@ Console.WriteLine("======================================");
                     Extension = story.Medium.Extension
                 },
                 Chapters = story.Chapters
-                    .Where(c => c.IsPublished)
+                    .Where(c => c.IsPublished && !c.IsDraft)
+                    .OrderBy(c => c.Position)
+                    .ThenBy(c => c.ChapterId)
                     .Select(c => new ChapterViewModel
                     {
                         ChapterId = c.ChapterId,
                         ChapterTitle = c.ChapterTitle,
                         Position = c.Position,
                         PublishDate = c.PublishDate,
-                        IsPublished = c.IsPublished,
+                        IsPublished = c.IsPublished
                     })
-                    .OrderBy(c => c.PublishDate)
                     .ToList()
             };
 
