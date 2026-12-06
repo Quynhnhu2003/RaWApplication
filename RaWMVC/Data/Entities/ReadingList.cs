@@ -9,8 +9,8 @@ namespace RaWMVC.Data.Entities
             ReadingListStories = new List<ReadingListStory>();
         }
         public Guid ReadingListsId { get; set; }
-        public string Name { get; set; }
-        public string UserId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string UserId { get; set; } = string.Empty;
         public ICollection<ReadingListStory> ReadingListStories { get; set; }
     }
 }

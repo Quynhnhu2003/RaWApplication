@@ -102,6 +102,10 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Identity.UI.Services.IEmailSender, RaWMVC.Services.RawMailpitSender>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IUserConfirmation<RaWMVCUser>, RaWMVC.Services.RawEmailConfirmation>();
+builder.Services.Configure<IdentityOptions>(o => o.SignIn.RequireConfirmedAccount = true);
+builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(1));
 var app = builder.Build();
 
 // =========================================

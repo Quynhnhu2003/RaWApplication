@@ -11,9 +11,9 @@ namespace RaWMVC.Data.Entities
             Reports = new Collection<Report>();
         }
         public Guid StoryId { get; set; }
-        public string UserId { get; set; }
-        public string Username { get; set; }
-        public string StoryTitle { get; set; }
+        public string UserId { get; set; } = string.Empty;
+        public string Username { get; set; } = string.Empty;
+        public string StoryTitle { get; set; } = string.Empty;
         public string? StoryDescription { get; set; }
         public string? CoverImage { get; set; }
         public DateTime PublishDate { get; set; }
@@ -33,7 +33,7 @@ namespace RaWMVC.Data.Entities
 
         //=== A story has many ===//
         public ICollection<Chapter> Chapters { get; set; }
-        public ICollection<ReadingListStory> ReadingListStories { get; set; }
+        public ICollection<ReadingListStory> ReadingListStories { get; set; } = new List<ReadingListStory>();
         public virtual ICollection<Library> Libraries { get; set; } = new List<Library>();
         public ICollection<Report> Reports { get; set; }
     }

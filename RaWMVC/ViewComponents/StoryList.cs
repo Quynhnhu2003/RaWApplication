@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RaWMVC.Data;
 using RaWMVC.Data.Entities;
@@ -23,11 +23,16 @@ namespace RaWMVC.ViewComponents
 
         private async Task<List<StoryViewModel>> GetStoryAsync()
         {
+            var owner = HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (owner == null) return new List<StoryViewModel>();
             var stories = await _context.Stories
+                .AsNoTracking()
+                .Where(s => s.UserId == owner)
                 .Include(s => s.Medium)
                 .ToListAsync();
 
             var chapterCounts = await _context.Chapters
+                .Where(c => c.Story.UserId == owner)
                 .GroupBy(c => c.StoryId)
                 .Select(g => new
                 {

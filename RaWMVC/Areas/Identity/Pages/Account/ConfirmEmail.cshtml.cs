@@ -1,52 +1,24 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
-// The .NET Foundation licenses this file to you under the MIT license.
-#nullable disable
-
-using System;
-using System.Linq;
+using System.ComponentModel.DataAnnotations;
 using System.Text;
-using System.Threading.Tasks;
+using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using RaWMVC.Areas.Identity.Data;
-
-namespace RaWMVC.Areas.Identity.Pages.Account
+namespace RaWMVC.Areas.Identity.Pages.Account;
+[AllowAnonymous]
+public class ConfirmEmailModel(UserManager<RaWMVCUser> users) : PageModel
 {
-    public class ConfirmEmailModel : PageModel
+    public string StatusMessage { get; private set; } = "Invalid or expired confirmation link.";
+    public async Task OnGetAsync(string? userId, string? code)
     {
-        private readonly UserManager<RaWMVCUser> _userManager;
-
-        public ConfirmEmailModel(UserManager<RaWMVCUser> userManager)
-        {
-            _userManager = userManager;
-        }
-
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
-        [TempData]
-        public string StatusMessage { get; set; }
-        public async Task<IActionResult> OnGetAsync(string userId, string code)
-        {
-            if (userId == null || code == null)
-            {
-                return RedirectToPage("/Index");
-            }
-
-            var user = await _userManager.FindByIdAsync(userId);
-            if (user == null)
-            {
-                return NotFound($"Unable to load user with ID '{userId}'.");
-            }
-
-            code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code));
-            var result = await _userManager.ConfirmEmailAsync(user, code);
-            StatusMessage = result.Succeeded ? "Thank you for confirming your email." : "Error confirming your email.";
-            return Page();
-        }
+        if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(code)) return;
+        var user = await users.FindByIdAsync(userId);
+        if (user == null) return;
+        try { var result = await users.ConfirmEmailAsync(user, Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code))); if (result.Succeeded) StatusMessage = "Email confirmed. You can now sign in."; }
+        catch (FormatException) { }
     }
 }

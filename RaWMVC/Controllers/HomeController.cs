@@ -118,6 +118,7 @@ namespace RaWMVC.Controllers
         public async Task<IActionResult> Search(string? textSearch)
         {
             textSearch = textSearch?.Trim();
+            if (textSearch?.Length > 200) return BadRequest();
 
             if (string.IsNullOrWhiteSpace(textSearch))
             {
@@ -201,6 +202,7 @@ namespace RaWMVC.Controllers
             // ==========================================
 
             filters.Query = filters.Query?.Trim() ?? string.Empty;
+            if (filters.Query.Length > 200) filters.Query = filters.Query[..200];
 
             filters.Page = Math.Max(1, filters.Page);
             filters.PageSize = 12;
@@ -465,7 +467,7 @@ namespace RaWMVC.Controllers
                 .Select(u => new AccountViewModel
                 {
                     Id = u.Id,
-                    Username = u.UserName,
+                    Username = u.UserName ?? string.Empty,
                     ProfilePicture = u.ProfilePicture
                 })
                 .ToListAsync();

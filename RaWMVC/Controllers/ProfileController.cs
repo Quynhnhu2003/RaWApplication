@@ -79,7 +79,7 @@ namespace RaWMVC.Controllers
             var model = new ProfileViewModel
             {
                 UserId = profileUser.Id,
-                UserName = profileUser.UserName,
+                UserName = profileUser.UserName ?? string.Empty,
                 AvatarUrl = string.IsNullOrWhiteSpace(
                     profileUser.ProfilePicture)
                         ? "/assets/img/default_avatar.jpg"
@@ -89,7 +89,7 @@ namespace RaWMVC.Controllers
                 FollowersCount = followersCount,
                 ReadingListCount = readingListCount,
                 CurrentReadingStories = currentReadingStories,
-                Introduction = profileUser.Introduction,
+                Introduction = profileUser.Introduction ?? string.Empty,
                 ReadingLists = await _context.ReadingLists
                     .Where(rl => rl.UserId == userId)
                     .Select(rl => new ReadingList
@@ -155,7 +155,7 @@ namespace RaWMVC.Controllers
                 .Select(u => new FollowViewModel
                 {
                     UserId = u.Id,
-                    Username = u.UserName,
+                    Username = u.UserName ?? string.Empty,
                     ProfilePicture =
                         string.IsNullOrWhiteSpace(u.ProfilePicture)
                             ? "/assets/img/default_avatar.jpg"

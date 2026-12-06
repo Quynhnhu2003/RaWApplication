@@ -9,7 +9,7 @@ using RaWMVC.Data;
 
 public class StoryDeletionService : IHostedService, IDisposable
 {
-    private Timer _timer;
+    private Timer? _timer;
     private readonly IServiceScopeFactory _scopeFactory;
 
     public StoryDeletionService(IServiceScopeFactory scopeFactory)
@@ -24,7 +24,7 @@ public class StoryDeletionService : IHostedService, IDisposable
         return Task.CompletedTask;
     }
 
-    private async void DeleteScheduledStories(object state)
+    private async void DeleteScheduledStories(object? state)
     {
         using (var scope = _scopeFactory.CreateScope())
         {

@@ -1,7 +1,7 @@
 ﻿@model RaWMVC.ViewModels.StoryViewModel
 
 
-@if (Model != null)
+@if (Model?.Chapters != null)
 {
     @foreach (var chapter in Model.Chapters)
     {

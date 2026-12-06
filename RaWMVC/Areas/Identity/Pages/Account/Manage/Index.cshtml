@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model IndexModel
 @{
     ViewData["Title"] = "Profile";
@@ -29,7 +29,8 @@
                         }
                     </div>
                     <div class="mt-2">
-                        <input type="file" asp-for="Input.ProfilePictureFile" class="form-control-file" />
+                        <input type="file" asp-for="Input.ProfilePictureFile" class="form-control-file" accept="image/jpeg,image/png" />
+                        <span asp-validation-for="Input.ProfilePictureFile" class="text-danger"></span>
                     </div>
                 </div>
 

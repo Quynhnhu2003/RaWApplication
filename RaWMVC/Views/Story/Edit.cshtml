@@ -1,11 +1,11 @@
-﻿@model RaWMVC.ViewModels.StoryViewModel
+@model RaWMVC.ViewModels.StoryViewModel
 
 @{
-    var hasCover = Model.Medium != null &&
-        !string.IsNullOrWhiteSpace(Model.Medium.FileName);
+    var medium = Model.Medium;
+    var hasCover = medium != null && !string.IsNullOrWhiteSpace(medium.FileName);
 
-    var coverUrl = hasCover
-        ? Url.Content($"~/storyImg/{Model.Medium.FileName}.{Model.Medium.Extension}")
+    var coverUrl = hasCover && medium != null
+        ? Url.Content($"~/storyImg/{medium.FileName}.{medium.Extension}")
         : "";
 }
 
@@ -18,7 +18,7 @@
             data-bs-dismiss="modal"
             aria-label="Close"></button>
 </div>
-<form asp-action="Edit" id="editStoryForm" enctype="multipart/form-data">
+<form asp-action="Edit" id="editStoryForm" method="post" asp-antiforgery="true" enctype="multipart/form-data">
     <div class="modal-body">
         <div>
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>

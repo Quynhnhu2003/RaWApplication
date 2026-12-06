@@ -38,7 +38,7 @@ namespace RaWMVC.ViewComponents
 				usersWithRoles.Add(new AccountServiceVM
 				{
 					User = user,
-					Role = role // Use only one role
+					Role = role ?? string.Empty // Use only one role
 				});
 			}
 

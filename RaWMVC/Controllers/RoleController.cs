@@ -31,7 +31,7 @@ namespace RaWMVC.Controllers
             return View(nameof(Index), new RoleViewModel
             {
                 Id = role.Id,
-                Name = role.Name,
+                Name = role.Name ?? string.Empty,
                 Description = role.Description
             });
         }

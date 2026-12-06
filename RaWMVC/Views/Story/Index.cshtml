@@ -1,4 +1,4 @@
-﻿@model List<RaWMVC.Data.Entities.Story>
+@model List<RaWMVC.Data.Entities.Story>
 
 @{
     ViewData["Title"] = "My Story";
@@ -6,6 +6,7 @@
 }
 
 <main class="main_content">
+    <div id="rawStoryToken" hidden>@Html.AntiForgeryToken()</div>
     <div class="top_page d-flex justify-content-between">
         <h3 class="fw-bold">My Stories</h3>
         <!-- <div class="text-success text-uppercase fs-3">@TempData["MessageSuccess"] </div> -->
@@ -151,9 +152,11 @@ $(document).on("change", "#file", function () {
                 type: 'POST',
                 url: "/Story/Delete",
                 data: {
-                    idStory
+                    idStory,
+                    __RequestVerificationToken: document.querySelector('#rawStoryToken input[name="__RequestVerificationToken"]').value
                 },
                 success: function (data) {
+                    if (!data.story) { alert(data.message || "Delete failed."); return; }
                     alert("Delete successfully!!!");
                     ReloadStoryList();
                 },

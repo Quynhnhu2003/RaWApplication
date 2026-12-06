@@ -9,7 +9,7 @@ namespace RaWMVC.ViewModels
     {
         public Guid TagId { get; set; }
         [MaxLength(Constants.MAXLENGTH_EntitiesName)]
-        public string TagName { get; set; }
+        public string TagName { get; set; } = string.Empty;
         [MaxLength(Constants.MAXLENGTH_EntitiesDescription)]
         public string? TagDescription { get; set; }
         public int Position { get; set; }

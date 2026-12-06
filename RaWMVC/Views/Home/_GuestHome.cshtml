@@ -1,0 +1,41 @@
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Identity
+@using RaWMVC.Areas.Identity.Data
+@using RaWMVC.Data
+@inject RaWDbContext Db
+@inject UserManager<RaWMVCUser> Users
+@{
+    var members = await Users.Users.LongCountAsync();
+    var published = Db.Chapters.Where(c => c.IsPublished && !c.IsDraft);
+    var stories = await published.Select(c => c.StoryId).Distinct().LongCountAsync();
+    var chapters = await published.LongCountAsync();
+    var reads = await Db.ChapterReadCounts.LongCountAsync(r => published.Any(c => c.ChapterId == r.ChapterId));
+    var stats = new[] { (Value: members, Label: "Community members", Icon: "♧"), (Value: stories, Label: "Published stories", Icon: "▤"), (Value: chapters, Label: "Published chapters", Icon: "✎"), (Value: reads, Label: "Chapter reads", Icon: "◎") };
+    var genres = await Db.Genres.AsNoTracking().OrderBy(g => g.Position).ThenBy(g => g.GenreName).ToListAsync();
+    var covers = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
+        ["Romance"]="img_cover_romance.jpg", ["Action and Adventure"]="img_cover_Action_and_Adventure.jpg", ["Fantasy"]="img_cover_Fantasy.jpg", ["Fanfiction"]="img_cover_Fanfiction.jpg", ["Magical Realism"]="img_cover_Magical_Realism.jpg", ["Thriller"]="img_cover_Thriller.jpg", ["Science Fiction"]="img_cover_Science_Fiction.jpg", ["Crossover"]="img_cover_Crossover_Stories.jpg", ["Horror"]="img_cover_Horror.jpg" };
+    var login = Url.Content("~/Identity/Account/Login");
+    var register = Url.Content("~/Identity/Account/Register");
+}
+<link rel="stylesheet" href="~/assets/css/guest-home.css" asp-append-version="true" />
+<main class="raw-guest" id="rawGuestHome">
+    <section class="rg-hero">
+        <div class="rg-hero-copy"><span class="rg-kicker">READ. WRITE. DISCOVER.</span><h1>Every story begins with a page.</h1><p>Discover new worlds, share your imagination, and connect with people who love stories as much as you do.</p><div class="rg-actions"><a class="rg-btn" href="@login">Start Reading</a><a class="rg-btn rg-outline" href="@login">Start Writing</a></div></div>
+        <div class="rg-art" aria-hidden="true"><img class="rg-sheep" src="~/assets/img/mascot_sheep.png" alt=""/><img class="rg-fox" src="~/assets/img/mascot_fox.png" alt=""/></div>
+    </section>
+    <section class="rg-section" aria-labelledby="rg-stats-title"><header class="rg-heading" data-rg-reveal><span class="rg-kicker">OUR GROWING COMMUNITY</span><h2 id="rg-stats-title">Stories bring us together.</h2><p>Every reader, writer and chapter makes RaW a little bigger.</p></header><div class="rg-stats">
+    @foreach (var stat in stats) {
+        <article class="rg-stat" data-rg-reveal><span class="rg-symbol" aria-hidden="true">@stat.Icon</span><strong class="rg-number" data-rg-count="@stat.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)">@stat.Value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-US"))</strong><span>@stat.Label</span></article>
+    }
+    </div></section>
+    <section class="rg-section" aria-labelledby="rg-genres-title"><header class="rg-heading" data-rg-reveal><span class="rg-kicker">FIND YOUR NEXT FAVORITE</span><h2 id="rg-genres-title">Explore genres</h2><p>There's a story for every kind of reader.</p></header><div class="rg-genres">
+    @foreach (var genre in genres) {
+        var cover = covers.TryGetValue(genre.GenreName, out var file) ? file : "img_cover_Fantasy.jpg";
+        var search = Url.Action("FullSearch", "Home", new { GenreIds = genre.GenreId });
+        <a class="rg-genre" data-rg-reveal href="@search"><img src="@Url.Content("~/assets/img/" + cover)" alt="" loading="lazy" decoding="async"/><span>@genre.GenreName</span></a>
+    }
+    </div></section>
+    <section class="rg-section"><header class="rg-heading" data-rg-reveal><span class="rg-kicker">YOUR STORY. YOUR COMMUNITY.</span><h2>Make RaW your own.</h2></header><div class="rg-features"><article data-rg-reveal><span class="rg-symbol">01</span><h3>Read</h3><p>Discover stories, explore chapters and save your favorites.</p></article><article data-rg-reveal><span class="rg-symbol">02</span><h3>Write</h3><p>Create stories, manage drafts and publish chapters.</p></article><article data-rg-reveal><span class="rg-symbol">03</span><h3>Connect</h3><p>Follow authors, leave comments and join community conversations.</p></article></div></section>
+    <section class="rg-cta" data-rg-reveal><h2>Ready to start your next chapter?</h2><p>Join the RaW community today.</p><a class="rg-btn" href="@register">Create an account</a></section>
+</main>
+<script src="~/assets/js/guest-home.js" asp-append-version="true" defer></script>

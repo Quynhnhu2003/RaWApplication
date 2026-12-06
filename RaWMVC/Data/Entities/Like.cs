@@ -4,7 +4,7 @@
     {
         public Guid LikeId{ get; set; }
         public Guid ChapterId{ get; set; }
-        public string UserId{ get; set; }
+        public string UserId{ get; set; } = string.Empty;
         public int LikeCount{ get; set; }
     }
 }

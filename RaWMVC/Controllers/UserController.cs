@@ -45,7 +45,7 @@ namespace RaWMVC.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(AccountViewModel accountVM)
+        public IActionResult Create(AccountViewModel accountVM)
         {
             return StatusCode(409, "Account creation is disabled in the demo admin console. Use normal registration.");
         }
@@ -57,15 +57,15 @@ namespace RaWMVC.Controllers
             if (user == null) return BadRequest();
 
             var currentRoles = await _userManager.GetRolesAsync(user);
-            var currentRole = currentRoles.FirstOrDefault();
+            var currentRole = currentRoles.FirstOrDefault() ?? string.Empty;
 
             ViewBag.Roles = await _roleManager.Roles.ToListAsync();
 
             var model = new AccountViewModel
             {
                 Id = user.Id,
-                Username = user.UserName, // Change Email to Username
-                Role = currentRole
+                Username = user.UserName ?? string.Empty, // Change Email to Username
+                Role = currentRole ?? string.Empty
             };
 
             return RedirectToAction(nameof(Index), new { search = user.UserName });
@@ -73,7 +73,7 @@ namespace RaWMVC.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(AccountViewModel accountVM)
+        public IActionResult Edit(AccountViewModel accountVM)
         {
             return StatusCode(409, "Account identity and role changes are disabled in the demo admin console.");
         }

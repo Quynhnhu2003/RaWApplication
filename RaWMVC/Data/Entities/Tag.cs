@@ -7,8 +7,8 @@
             TagId = Guid.NewGuid();
         }
         public Guid TagId { get; set; }
-        public string TagName { get; set; }
-        public string TagDescription { get; set; }
+        public string TagName { get; set; } = string.Empty;
+        public string TagDescription { get; set; } = string.Empty;
         public int Position { get; set; }
 
     }

@@ -1,23 +1,5 @@
-﻿@page
-@model RegisterConfirmationModel
-@{
-    ViewData["Title"] = "Register confirmation";
-}
+@page
 
-<h1>@ViewData["Title"]</h1>
-@{
-    if (@Model.DisplayConfirmAccountLink)
-    {
-<p>
-    This app does not currently have a real email sender registered, see <a href="https://aka.ms/aspaccountconf">these docs</a> for how to configure a real email sender.
-    Normally this would be emailed: <a id="confirm-link" href="@Model.EmailConfirmationUrl">Click here to confirm your account</a>
-</p>
-    }
-    else
-    {
-<p>
-        Please check your email to confirm your account.
-</p>
-    }
-}
-
+<link rel="stylesheet" href="~/assets/css/auth-polish.css" asp-append-version="true" />
+<div class="raw-auth"><div class="raw-auth-card raw-auth-single"><div class="raw-auth-form"><span class="raw-auth-kicker">Read. Write. Discover.</span>
+<h1>Check your inbox</h1><p>If eligible, a confirmation email has been requested. Open Mailpit to view it.</p><a asp-page="./ResendEmailConfirmation">Resend confirmation</a><p><a asp-page="./Login">Back to sign in</a></p></div></div></div>

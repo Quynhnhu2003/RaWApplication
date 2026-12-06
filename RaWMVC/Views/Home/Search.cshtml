@@ -2,7 +2,7 @@
 
 @{
     ViewData["Title"] = "Search Results";
-    string searchString = ViewData["SearchString"] as string;
+    string searchString = ViewData["SearchString"] as string ?? string.Empty;
 }
 
 <h2>Search Results for "@searchString"</h2>

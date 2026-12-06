@@ -7,6 +7,6 @@ namespace RaWMVC.ViewModels
     public class AccountServiceVM
     {
         public RaWMVCUser User { get; set; }
-        public string Role { get; set; }
+        public string Role { get; set; } = string.Empty;
     }
 }

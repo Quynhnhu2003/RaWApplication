@@ -9,7 +9,7 @@ namespace RaWMVC.ViewModels
     {
         public Guid GenreId { get; set; }
         [MaxLength(Constants.MAXLENGTH_EntitiesName)]
-        public string GenreName { get; set; }
+        public string GenreName { get; set; } = string.Empty;
         [MaxLength(Constants.MAXLENGTH_EntitiesDescription)]
         public string? GenreDescription { get; set; }
         public int Position { get; set; }

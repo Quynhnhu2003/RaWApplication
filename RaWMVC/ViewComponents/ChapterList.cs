@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RaWMVC.Data;
 using RaWMVC.Data.Entities;
@@ -20,6 +20,7 @@ namespace RaWMVC.ViewComponents
         public async Task<IViewComponentResult> InvokeAsync(Guid idStory)
         {
             var story = await GetStoryWithChaptersAsync(idStory);
+            if (story == null) return View(new StoryViewModel());
 
             var storyVM = new StoryViewModel
             {
@@ -37,11 +38,14 @@ namespace RaWMVC.ViewComponents
             return View(storyVM);
         }
 
-        private async Task<Story> GetStoryWithChaptersAsync(Guid idStory)
+        private async Task<Story?> GetStoryWithChaptersAsync(Guid idStory)
         {
+            var owner = HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (owner == null) return null;
             return await _context.Stories
+                .AsNoTracking()
                 .Include(s => s.Chapters)
-                .Where(s => s.StoryId.Equals(idStory))
+                .Where(s => s.StoryId.Equals(idStory) && s.UserId == owner)
                 .OrderBy(s => s.Position)
                 .FirstOrDefaultAsync();
         }

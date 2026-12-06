@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 #nullable disable
 
@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Hosting;
 using RaWMVC.Areas.Identity.Data;
 using RaWMVC.Commons;
+using RaWMVC.Services;
 
 namespace RaWMVC.Areas.Identity.Pages.Account.Manage
 {
@@ -130,6 +131,18 @@ namespace RaWMVC.Areas.Identity.Pages.Account.Manage
                 return Page();
             }
 
+            string newPicture = null;
+            if (Input.ProfilePictureFile != null)
+            {
+                newPicture = await SaveProfilePicture(Input.ProfilePictureFile);
+                if (newPicture == null)
+                {
+                    ModelState.AddModelError("Input.ProfilePictureFile", "Choose a valid JPEG or PNG image (maximum 5 MB).");
+                    await LoadAsync(user);
+                    return Page();
+                }
+            }
+
             if (Input.FirstName != user.FirstName)
             {
                 user.FirstName = Input.FirstName;
@@ -155,19 +168,7 @@ namespace RaWMVC.Areas.Identity.Pages.Account.Manage
                 user.PhoneNumber = Input.Phonenumber;
             }
 
-            //=== Handling avatar updates ===//
-            if (Request.Form.Files.Count > 0)
-            {
-                IFormFile file = Request.Form.Files.FirstOrDefault();
-                if (file != null)
-                {
-                    var profilePicturePath = await SaveProfilePicture(file);
-                    if (!string.IsNullOrEmpty(profilePicturePath))
-                    {
-                        user.ProfilePicture = profilePicturePath;
-                    }
-                }
-            }
+            if (newPicture != null) user.ProfilePicture = newPicture;
 
             //=== Update all data fields at once ===//
             var result = await _userManager.UpdateAsync(user);
@@ -189,45 +190,9 @@ namespace RaWMVC.Areas.Identity.Pages.Account.Manage
 
         private async Task<string> SaveProfilePicture(IFormFile? file)
         {
-            if (file == null || file.Length == 0)
-            {
-                TempData["Message"] = "You must add a profile picture file.";
-                return null;
-            }
-
-            var fileGuidName = Guid.NewGuid().ToString();
-            var fileExtension = Path.GetExtension(file.FileName);
-
-            if (string.IsNullOrEmpty(fileExtension) || !Constants.Valid_Extenstion.Contains(fileExtension.TrimStart('.')))
-            {
-                TempData["Message"] = "Invalid file extension.";
-                return null;
-            }
-
-            var uniqueFileName = $"{fileGuidName}{fileExtension}";
-            var avatarFolder = Path.Combine(_environment.WebRootPath, "avatar");
-
-            if (!Directory.Exists(avatarFolder))
-            {
-                Directory.CreateDirectory(avatarFolder);
-            }
-
-            var filePath = Path.Combine(avatarFolder, uniqueFileName);
-            try
-            {
-                using (var stream = new FileStream(filePath, FileMode.Create))
-                {
-                    await file.CopyToAsync(stream);
-                }
-                return $"/avatar/{uniqueFileName}";
-            }
-            catch
-            {
-                TempData["Message"] = "An error occurred while saving the profile picture.";
-                return null;
-            }
+            var saved = await SafeImageUpload.SaveAsync(file, _environment.WebRootPath, "avatar",
+                HttpContext.RequestServices.GetRequiredService<ILogger<IndexModel>>());
+            return saved == null ? null : $"/avatar/{saved.FileName}.{saved.Extension}";
         }
-
-
     }
 }

@@ -11,10 +11,12 @@
 }
 
 <link rel="stylesheet" href="~/assets/css/community-detail.css" asp-append-version="true" />
-<main class="main_container">
+<link rel="stylesheet" href="~/assets/css/profile-polish.css" asp-append-version="true" />
+<main class="main_container raw-profile-page">
     <div class="top_profile d-flex">
         <img class="user_img rounded-circle"
-             src="@Url.Content(Model.AvatarUrl)"
+             data-raw-image="avatar" data-raw-fallback="@Url.Content("~/assets/img/default_avatar.jpg")"
+             src="@Url.Content(string.IsNullOrWhiteSpace(Model.AvatarUrl) ? "~/assets/img/default_avatar.jpg" : Model.AvatarUrl)"
              alt="" />
         <div class="user_infor w-25">
             <h3>@Model.UserName</h3>
@@ -53,7 +55,7 @@
                 </p>
                 <span id="rawFollowersCount">
                     @Model.FollowersCount
-                </span>
+                </span> Followers
             </div>
         </div>
         @if (isOwnProfile)
@@ -110,7 +112,7 @@
                                 href="@Url.Action("Index", "Profile", new { userId = follower.UserId })"
                                 title="@follower.Username">
 
-                                    <img src="@follower.ProfilePicture"
+                                    <img data-raw-image="avatar" data-raw-fallback="@Url.Content("~/assets/img/default_avatar.jpg")" decoding="async" src="@follower.ProfilePicture"
                                         alt="@follower.Username"
                                         loading="lazy"
                                         onerror="this.onerror=null;this.src='/assets/img/default_avatar.jpg';" />
@@ -154,28 +156,17 @@
                                         <div class="">
                                             @if (story.Media != null) // Kiểm tra story.Media
                                             {
-                                                <img src="@Url.Content("~/storyImg/" + story.Media.FileName + "." + story.Media.Extension)" alt="" />
+                                                <img data-raw-image="cover" data-raw-fallback="@Url.Content("~/assets/img/img_cover_Fantasy.jpg")" decoding="async" loading="lazy" src="@Url.Content("~/storyImg/" + story.Media.FileName + "." + story.Media.Extension)" alt="" />
                                             }
                                             else
                                             {
-                                                <img src="@Url.Content("~/storyImg/default.jpg")" alt="No image available" />
+                                                <img data-raw-image="cover" data-raw-fallback="@Url.Content("~/assets/img/img_cover_Fantasy.jpg")" decoding="async" loading="lazy" src="@Url.Content("~/assets/img/img_cover_Fantasy.jpg")" alt="No image available" />
                                             }
 
                                             <div class="current_content">
                                                 <p class="current_story_name w-auto">
                                                     @story.StoryTitle
                                                 </p>
-                                                <div class="profile_infor d-flex">
-                                                    <div class="reader me-2">
-                                                        <i class="fa-solid fa-book-open-reader"></i> 2K
-                                                    </div>
-                                                    <div class="rate me-2">
-                                                        <i class="fa-solid fa-star"></i>200
-                                                    </div>
-                                                    <div class="chapter">
-                                                        <i class="fa-solid fa-list-ol"></i> 35
-                                                    </div>
-                                                </div>
                                             </div>
                                         </div>
                                     </a>
@@ -184,12 +175,11 @@
                         }
                         else
                         {
-                            <p>You have no story.</p>
+                            <p>No stories currently being read.</p>
                         }
                     </div>
                 </div>
 
-                </div>
             </div>
         </div>
 
@@ -199,20 +189,23 @@
 
         <div id="following" class="content_table main_content">
             <div class="shadow p-3 mb-5 bg-body-tertiary rounded">
-                <h4 class="fw-bold">Following</h4>
-                @Html.Partial("_FollowList", Model.Follows)
+                <h4 class="fw-bold">Followers</h4>
+                @await Html.PartialAsync("_FollowList", Model.Follows)
             </div>
         </div>
         <div id="reading_lists" class="content_table main_content">
             <div class="shadow p-3 mb-5 bg-body-tertiary rounded">
                 <div class="top_page d-flex justify-content-between">
                     <h4 class="fw-bold">Reading Lists</h4>
+                    @if (isOwnProfile)
+                    {
                     <button type="button" class="btn" 
                         data-bs-toggle="modal"
                         data-bs-target="#exampleModal"
                         onclick="modalShowCreateReadingList()">
                             <i class="fa-solid fa-circle-plus fs-5 text"></i>
                     </button>
+                    }
                 </div>
                 <div class="reading_list_container">
                     @if (Model.ReadingLists != null && Model.ReadingLists.Any())
@@ -231,7 +224,7 @@
                     }
                     else
                     {
-                        <p>You have no reading lists.</p>
+                        <p>No reading lists yet.</p>
                     }
                 </div>
             </div>
@@ -245,7 +238,7 @@
             const navItems = document.querySelectorAll(
                 ".subnavigate_profile ul li"
             );
-            const contentItems = document.querySelectorAll(".content_table");
+            const contentItems = document.querySelectorAll(".raw-profile-page .content_table");
 
             navItems.forEach((item, index) => {
                 item.addEventListener("click", function () {

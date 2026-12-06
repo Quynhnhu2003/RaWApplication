@@ -16,6 +16,7 @@ using System.Diagnostics.Eventing.Reader;
 
 namespace RaWMVC.Controllers
 {
+    [AutoValidateAntiforgeryToken]
     public class StoryController : Controller
     {
         private readonly UserManager<RaWMVCUser> _userManager;
@@ -31,7 +32,10 @@ namespace RaWMVC.Controllers
         //=============== Index ===============//
         public async Task<IActionResult> Index()
         {
+            var owner = _userManager.GetUserId(User);
+            if (owner == null) return Unauthorized();
             var story = await _context.Stories
+                .Where(s => s.UserId == owner)
                 .Include(s => s.Chapters)
                 .Include(s => s.Medium)
                 .OrderBy(s => s.Position)
@@ -76,6 +80,12 @@ namespace RaWMVC.Controllers
                     return Json(new { success = false, messageFail = "User not logged in." });
                 }
 
+                if (string.IsNullOrWhiteSpace(storyVM.StoryTitle) || storyVM.StoryTitle.Trim().Length > 200 ||
+                    string.IsNullOrWhiteSpace(storyVM.StoryDescription) || storyVM.StoryDescription.Trim().Length > 5000 ||
+                    !await _context.Genres.AnyAsync(g => g.GenreId == storyVM.GenreId) ||
+                    !await _context.Tags.AnyAsync(t => t.TagId == storyVM.TagId) ||
+                    !await _context.Status.AnyAsync(x => x.StatusId == storyVM.StatusId))
+                    return Json(new { success = false, messageFail = "Invalid title, description or category." });
                 var fileImage = await SaveMedia(storyVM.CoverImage);
 
                 if (fileImage == null)
@@ -85,7 +95,7 @@ namespace RaWMVC.Controllers
                     //ViewBag.Genres = await GetGenreSelectList();
                     await PopulateViewBagsAsync();
 
-                    return Json(new { success = false, messageFail = "You must add a file cover image." });
+                    return Json(new { success = false, messageFail = "Choose a valid JPEG or PNG cover (maximum 5 MB)." });
                 }
 
                 var countStory = await _context.Stories.CountAsync();
@@ -98,7 +108,7 @@ namespace RaWMVC.Controllers
                     GenreId = storyVM.GenreId,
                     PublishDate = DateTime.Now,
                     UserId = user.Id,
-                    Username = user.UserName,
+                    Username = user.UserName ?? string.Empty,
                     MediumId = fileImage.Id,
                     Position = countStory + 1
                 };
@@ -113,12 +123,8 @@ namespace RaWMVC.Controllers
             catch(Exception ex)
             {
 
-                var innerException = ex.InnerException?.Message ?? ex.Message;
-                TempData["MessageFail"] = $"Failed to add story: {innerException}";
-
-                await PopulateViewBagsAsync();
-
-                return Json(new { success = false, messageFail = "Failed to add story.{innerException}" });
+                HttpContext.RequestServices.GetRequiredService<ILogger<StoryController>>().LogError(ex, "Story creation failed.");
+                return Json(new { success = false, messageFail = "Failed to add story." });
             }
         }
 
@@ -129,25 +135,8 @@ namespace RaWMVC.Controllers
         [HttpGet]
         public async Task<IActionResult> Edit(Guid idStory)
         {
-            Console.WriteLine("========== EDIT STORY DEBUG ==========");
-
-            Console.WriteLine($"Authenticated: {User.Identity?.IsAuthenticated}");
-            Console.WriteLine($"Username: {User.Identity?.Name}");
-            Console.WriteLine($"Is Author: {User.IsInRole("Author")}");
-            Console.WriteLine($"User ID: {_userManager.GetUserId(User)}");
-
             var user = await _userManager.GetUserAsync(User);
-
-            Console.WriteLine($"User found: {user != null}");
-
-            if (user == null)
-            {
-                Console.WriteLine("ERROR: User not found.");
-
-                return Unauthorized();
-            }
-
-Console.WriteLine("======================================");
+            if (user == null) return Unauthorized();
 
             var story = await _context.Stories
                 .Include(s => s.Chapters)
@@ -245,7 +234,7 @@ Console.WriteLine("======================================");
                         return Json(new
                         {
                             success = false,
-                            messageFail = "Unable to save the cover image."
+                            messageFail = "Choose a valid JPEG or PNG cover (maximum 5 MB)."
                         });
                     }
 
@@ -274,7 +263,7 @@ Console.WriteLine("======================================");
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex);
+                HttpContext.RequestServices.GetRequiredService<ILogger<StoryController>>().LogError(ex, "Story edit failed.");
 
                 return Json(new
                 {
@@ -290,15 +279,18 @@ Console.WriteLine("======================================");
         [HttpPost]
         public async Task<ActionResult> Delete(Guid idStory)
         {
+            var owner = _userManager.GetUserId(User);
+            if (owner == null) return Unauthorized();
             var story = false;
             var message = "Not yet implemented!!!";
             try
             {
                 //=== Predicate/delgate ===//
                 var storyVM = await _context.Stories
-                    .Where(t => t.StoryId.Equals(idStory))
+                    .Where(t => t.StoryId.Equals(idStory) && t.UserId == owner)
                     .SingleOrDefaultAsync();
 
+                if (storyVM == null) return NotFound();
                 if (storyVM != null)
                 {
                     //=== Decreasement Position ===//
@@ -321,8 +313,9 @@ Console.WriteLine("======================================");
 
                 story = true;
             }
-            catch
+            catch (Exception ex)
             {
+                HttpContext.RequestServices.GetRequiredService<ILogger<StoryController>>().LogError(ex, "Story deletion failed.");
                 message = "Execution error!!!";
             }
 
@@ -528,6 +521,8 @@ Console.WriteLine("======================================");
         //=============== List Chapter ===============//
         public async Task<IActionResult> ListChapter(Guid idStory)
         {
+            var owner = _userManager.GetUserId(User);
+            if (owner == null) return Unauthorized();
             if (idStory == Guid.Empty)
             {
                 return BadRequest("Invalid story ID.");
@@ -535,7 +530,7 @@ Console.WriteLine("======================================");
 
             var story = await _context.Stories
                 .Include(s => s.Chapters)
-                .Where(s => s.StoryId.Equals(idStory))
+                .Where(s => s.StoryId.Equals(idStory) && s.UserId == owner)
                 .Select(s => new StoryViewModel
                 {
                     StoryId = s.StoryId,
@@ -596,79 +591,21 @@ Console.WriteLine("======================================");
         }
 
         //=============== Save Media ===============//
-        private async Task<Medium> SaveMedia(IFormFile? file)
+        private async Task<Medium?> SaveMedia(IFormFile? file)
         {
-            bool isOk = false;
-            if (file == null || file.Length == 0)
+            var saved = await SafeImageUpload.SaveAsync(file, _environment.WebRootPath, "storyImg",
+                HttpContext.RequestServices.GetRequiredService<ILogger<StoryController>>());
+            if (saved == null) return null;
+            var medium = new Medium
             {
-                TempData["Message"] = "You must to add file cover image";
-                return null;
-            }
-
-            var fileGuidName = Guid.NewGuid().ToString();
-            var fileName = "";
-            var fileExtension = "";
-            var fileNameString = file.FileName;
-
-            if (string.IsNullOrEmpty(fileNameString))
-            {
-                TempData["Message"] = "Invalid file name.";
-                return null;
-            }
-
-            try
-            {
-                string[] arrayExtension = fileNameString.Split('.');
-                var fullFileName = "";
-                if (arrayExtension != null && arrayExtension.Length > 0)
-                {
-                    for (int i = 0; i < arrayExtension.Length; i++)
-                    {
-                        var ext = arrayExtension[i];
-                        if (Constants.Invalid_Extenstion.Contains(ext))
-                        {
-                            return null;
-                        }
-                    }
-                    fileName = arrayExtension[0];
-                    fileExtension = arrayExtension[arrayExtension.Length - 1].ToLowerInvariant();
-                    //=== Check if the file is valid ===//
-                    if (!Constants.Valid_Extenstion.Contains(fileExtension))
-                    {
-                        return null;
-                    }
-                    fullFileName = fileGuidName + "." + fileExtension;
-                }
-                var webRoot = _environment.WebRootPath.Normalize();
-                var physicalMusicPath = Path.Combine(webRoot, "storyImg/");
-
-                if (!Directory.Exists(physicalMusicPath))
-                {
-                    Directory.CreateDirectory(physicalMusicPath);
-                }
-                var physicalPath = Path.Combine(physicalMusicPath, fullFileName);
-                using (var stream = System.IO.File.Create(physicalPath))
-                {
-                    await file.CopyToAsync(stream);
-                }
-                // === Tạo media ===//
-                var count = await _context.Media.CountAsync();
-                var newMedium = new Medium
-                {
-                    Name = fileName,//Tên tìm kiếm
-                    FileName = fileGuidName,// Tên lưu trữ
-                    Extension = fileExtension,
-                    Type = MediaTypeEnum.Audio,
-                    Position = count + 1,
-                };
-                _context.Media.Add(newMedium);
-                isOk = true;
-                return newMedium;
-            }
-            catch
-            {
-            }
-            return null;
+                Name = saved.FileName,
+                FileName = saved.FileName,
+                Extension = saved.Extension,
+                Type = MediaTypeEnum.Image,
+                Position = await _context.Media.CountAsync() + 1
+            };
+            _context.Media.Add(medium);
+            return medium;
         }
     }
 }

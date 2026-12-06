@@ -14,6 +14,7 @@ using RaWMVC.Services;
 
 namespace RaWMVC.Controllers
 {
+    [AutoValidateAntiforgeryToken]
     public class ChapterController : Controller
     {
         private readonly RaWDbContext _context;
@@ -43,6 +44,8 @@ namespace RaWMVC.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ChapterViewModel ChapterVM, bool isPublish)
         {
+            if (string.IsNullOrWhiteSpace(ChapterVM.ChapterTitle) || ChapterVM.ChapterTitle.Trim().Length > 75 || (ChapterVM.ChapterContent?.Length ?? 0) > 1000000)
+                return Json(new { success = false, message = "Invalid chapter title or content length." });
             try
             {
                 // var countChap = await _context.Chapters.CountAsync();
@@ -64,7 +67,7 @@ namespace RaWMVC.Controllers
                 {
                     ChapterId = Guid.NewGuid(),
                     ChapterTitle = ChapterVM.ChapterTitle.Trim(),
-                    ChapterContent = ChapterVM.ChapterContent,
+                    ChapterContent = ChapterContentSanitizer.Sanitize(ChapterVM.ChapterContent),
                     Position = maxPosition + 1,
                     PublishDate = DateTime.Now,
                     StoryId = ChapterVM.StoryId,
@@ -78,7 +81,7 @@ namespace RaWMVC.Controllers
 
                 return Json(new { success = true, message = isPublish ? "Chapter published successfully." : "Chapter saved as draft successfully." });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // Log exception (ex) if needed
                 return Json(new { success = false, message = "An error occurred while adding the Chapter." });
@@ -102,7 +105,7 @@ namespace RaWMVC.Controllers
             {
                 ChapterId = chapter.ChapterId,
                 ChapterTitle = chapter.ChapterTitle.Trim(),
-                ChapterContent = chapter.ChapterContent,
+                ChapterContent = ChapterContentSanitizer.Sanitize(chapter.ChapterContent),
                 PublishDate = chapter.PublishDate,
                 StoryId = chapter.StoryId,
                 IsPublished = chapter.IsPublished,
@@ -118,6 +121,8 @@ namespace RaWMVC.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(ChapterViewModel chapterVM, bool isPublish)
         {
+            if (string.IsNullOrWhiteSpace(chapterVM.ChapterTitle) || chapterVM.ChapterTitle.Trim().Length > 75 || (chapterVM.ChapterContent?.Length ?? 0) > 1000000)
+                return Json(new { success = false, message = "Invalid chapter title or content length." });
             var author = await _userManager.GetUserAsync(User);
             if (author == null) return Unauthorized();
             await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
@@ -125,7 +130,7 @@ namespace RaWMVC.Controllers
             if (chapter == null) return NotFound();
 
             chapter.ChapterTitle = chapterVM.ChapterTitle.Trim();
-            chapter.ChapterContent = chapterVM.ChapterContent;
+            chapter.ChapterContent = ChapterContentSanitizer.Sanitize(chapterVM.ChapterContent);
             var newlyPublished = isPublish && (!chapter.IsPublished || chapter.IsDraft);
             if (newlyPublished) chapter.PublishDate = DateTime.Now;
             chapter.IsPublished = isPublish; // Thiết lập trạng thái xuất bản
@@ -188,8 +193,12 @@ namespace RaWMVC.Controllers
             return Json(new { Chapter, message });
         }
         [Authorize(Roles = "Author, Admintrator")]
-        public IActionResult ReloadChapterList(Guid idStory)
+        [HttpGet]
+        public async Task<IActionResult> ReloadChapterList(Guid idStory)
         {
+            var owner = _userManager.GetUserId(User);
+            if (owner == null) return Unauthorized();
+            if (!await _context.Stories.AnyAsync(s => s.StoryId == idStory && s.UserId == owner)) return NotFound();
             return ViewComponent(nameof(ChapterList), new { idStory });
         }
 
@@ -441,11 +450,7 @@ namespace RaWMVC.Controllers
 
         public int GetTotalReadCount(Guid idChapter)
         {
-            var chapter = _context.Chapters
-                .Where(c => c.ChapterId == idChapter)
-                .FirstOrDefault();
-
-            return _context.ChapterReadCounts.Count(cr => cr.ChapterId == chapter.ChapterId);
+            return _context.ChapterReadCounts.Count(cr => cr.ChapterId == idChapter);
         }
     }
 }

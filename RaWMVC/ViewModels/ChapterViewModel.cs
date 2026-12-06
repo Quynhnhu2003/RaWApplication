@@ -10,9 +10,9 @@ namespace RaWMVC.ViewModels
     {
         public Guid ChapterId { get; set; }
         [Required(ErrorMessage = "Do not leave blank!!!")]
-        public string ChapterTitle { get; set; }
-        public string UserId { get; set; }
-        public string Username { get; set; }
+        public string ChapterTitle { get; set; } = string.Empty;
+        public string UserId { get; set; } = string.Empty;
+        public string Username { get; set; } = string.Empty;
         public int Position { get; set; }
         public string? ChapterContent { get; set; }
         public DateTime PublishDate { get; set; }

@@ -1,65 +1,45 @@
-﻿@page
+@page
 @model LoginModel
-
-@{
-    ViewData["Title"] = "Log in";
-}
-
-
-<div class="authentication_container">
-    <div class="container_authentication" id="container">
-
-        @*** log in form ***@
-        <div class="form-container sign-in-container">
-
-            <form class="form_authentication"  id="account" method="post">
-                <h1 class="title_authentication">sign in</h1>
-                <div class="social-container">
-                    <a href="#" class="social link_authentication">
-                        <i class="fab fa-facebook-f"></i>
-                    </a>
-                    <a href="#" class="social link_authentication">
-                        <i class="fab fa-google-plus-g"></i>
-                    </a>
-                    <a href="#" class="social link_authentication">
-                        <i class="fab fa-linkedin-in"></i>
-                    </a>
+@{ ViewData["Title"] = "Login"; }
+<link rel="stylesheet" href="~/assets/css/auth-polish.css" asp-append-version="true" />
+<div class="raw-auth ">
+    <div class="raw-auth-card">
+        <div class="raw-auth-form">
+            <span class="raw-auth-kicker">Read. Write. Discover.</span>
+            <h1>Welcome back</h1>
+            <p>Sign in to continue your reading journey.</p>
+            <form id="account" method="post" asp-route-returnUrl="@(Model.ReturnUrl ?? HttpContext.Request.Query["returnUrl"].ToString())">
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                <div class="raw-auth-field">
+                    <label asp-for="Input.UserName">Username</label>
+                    <input asp-for="Input.UserName" class="raw-auth-input" autocomplete="username" placeholder="Enter your username" aria-required="true" />
+                    <span asp-validation-for="Input.UserName" class="text-danger"></span>
                 </div>
-                <span class="option_authentication">or use your account</span>
-                @*** input email ***@
-                <input asp-for="Input.UserName" class="inp_authentication" autocomplete="username" aria-required="true" placeholder="uername_123" />
-                <span asp-validation-for="Input.UserName" class="text-danger"></span>
-                @*** input password ***@
-                <input asp-for="Input.Password" class="inp_authentication" autocomplete="current-password" aria-required="true" placeholder="password" />
-                <span asp-validation-for="Input.Password" class="text-danger"></span>
-                @*** button form ***@
-                <div class="checkbox">
-                    <label asp-for="Input.RememberMe" class="form-label">
-                        <input class="form-check-input" asp-for="Input.RememberMe" />
-                        @Html.DisplayNameFor(m => m.Input.RememberMe)
-                    </label>
+                <div class="raw-auth-field">
+                    <label asp-for="Input.Password">Password</label>
+                    <div class="raw-auth-password">
+                        <input asp-for="Input.Password" type="password" class="raw-auth-input" autocomplete="current-password" placeholder="Enter your password" aria-required="true" />
+                        <button type="button" class="raw-auth-eye" aria-label="Show password" aria-pressed="false" aria-controls="Input_Password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button>
+                    </div>
+                    <span asp-validation-for="Input.Password" class="text-danger"></span>
                 </div>
-                <a id="forgot-password" asp-page="./forgotpassword" class="link_authentication">forgot your password?</a>
-                <button id="login-submit" type="submit" class="btn_authentication">sign in</button>
+                <div class="raw-auth-options">
+                    <label asp-for="Input.RememberMe"><input asp-for="Input.RememberMe" /> Remember me</label>
+                    <a id="forgot-password" asp-page="./ForgotPassword">Forgot password?</a>
+                </div>
+                <a asp-page="./ResendEmailConfirmation">Resend confirmation email</a>
+                <button id="login-submit" type="submit" class="raw-auth-submit">Sign in</button>
             </form>
         </div>
-        
-        @*** background change ***@
-        <div class="overlay-container">
-            <div class="overlay">
-                <div class="overlay-panel overlay-right">
-                    <h1 class="title_authentication">
-                        welcome back to our raw community!
-                    </h1>
-                    <img class="img_authentication"
-                         src="~/assets/img/bg_authentication.png"
-                         alt="" />
-                    <a asp-page="./register" asp-route-returnurl="@Model.ReturnUrl" class="ghost link_signup" id="signup">sign up</a>
-                </div>
-            </div>
-        </div>
+        <aside class="raw-auth-panel">
+            <h2>Find your next favorite story.</h2>
+            <img src="~/assets/img/bg_authentication.png" alt="" />
+            <p>New to the RaW community?</p>
+            <a asp-page="./Register" asp-route-returnUrl="@(Model.ReturnUrl ?? HttpContext.Request.Query["returnUrl"].ToString())">Create an account</a>
+        </aside>
     </div>
 </div>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
 }

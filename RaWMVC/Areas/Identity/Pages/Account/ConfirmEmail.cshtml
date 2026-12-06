@@ -1,8 +1,5 @@
-﻿@page
+@page
 @model ConfirmEmailModel
-@{
-    ViewData["Title"] = "Confirm email";
-}
-
-<h1>@ViewData["Title"]</h1>
-<partial name="_StatusMessage" model="Model.StatusMessage" />
+<link rel="stylesheet" href="~/assets/css/auth-polish.css" asp-append-version="true" />
+<div class="raw-auth"><div class="raw-auth-card raw-auth-single"><div class="raw-auth-form"><span class="raw-auth-kicker">Read. Write. Discover.</span>
+<h1>Email confirmation</h1><p>@Model.StatusMessage</p><a asp-page="./ResendEmailConfirmation">Resend confirmation</a><p><a asp-page="./Login">Back to sign in</a></p></div></div></div>
