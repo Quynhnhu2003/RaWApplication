@@ -5,7 +5,8 @@
     // Layout = "~/View/Shared/_Layout.cshtml";
 }
 
-<main class="main_content">
+<link rel="stylesheet" href="~/assets/css/writer-studio.css" asp-append-version="true" />
+<main class="main_content writer-my-stories">
     <div id="rawStoryToken" hidden>@Html.AntiForgeryToken()</div>
     <div class="top_page d-flex justify-content-between">
         <h3 class="fw-bold">My Stories</h3>
@@ -22,7 +23,10 @@
         @await Component.InvokeAsync("StoryList")
     </div>
 </main>
+<dialog id="rawStoryDeleteDialog" class="raw-delete-dialog" aria-labelledby="rawStoryDeleteTitle"><form method="dialog"><div class="raw-delete-icon"><i class="fa-solid fa-trash" aria-hidden="true"></i></div><h2 id="rawStoryDeleteTitle">Delete story?</h2><p id="rawStoryDeleteName"></p><p>Are you sure you want to delete this story? This action cannot be undone.</p><div class="raw-delete-actions"><button value="cancel" autofocus>Cancel</button><button value="delete">Delete story</button></div></form></dialog>
 @section Scripts {
+<script src="~/assets/js/writer-feedback.js" asp-append-version="true"></script>
+
     <script>
 
 $(document).on("change", "#file", function () {
@@ -114,59 +118,44 @@ $(document).on("change", "#file", function () {
                 },
                 error: function (err) {
                     console.error("Failed to load create story form:", err);
-                    alert("Unable to open the create story form.");
+                    writerNotice("Unable to open the create story form.");
                 }
             });
         }
-        function createStory() {
-            const form = document.getElementById("createStoryForm");
-            if (!form || !form.reportValidity()) return;
-            const formData = new FormData(form);
-
-            $.ajax({
-                type: "POST",
-                url: "/Story/Create",
-                data: formData,
-                processData: false,
-                contentType: false,
-                success: function (data) {
-                    if (data.success) {
-                        // Tắt modal
-                        $('#modalStory').modal('hide');
-                        // Tải lại danh sách story (bạn có thể cập nhật danh sách mà không cần tải lại trang)
-                        window.location.reload();
-                    } else {
-                        // Hiển thị thông báo lỗi
-                        document.getElementById("errorMessage").innerText =
-                            data.messageFail || "Failed to create story.";
-                    }
-                },
-                error: function (err) {
-                    console.log(err);
-                }
+        let writerBusy = false;
+        function createStory() { saveStory("createStoryForm", "/Story/Create", "Story created successfully."); }
+        function saveStory(formId, url, message, id) {
+            const form = document.getElementById(formId);
+            if (!form || writerBusy) return;
+            if (!form.reportValidity()) { writerNotice("Please check the required fields."); return; }
+            const data = new FormData(form);
+            if (id) data.set("StoryId", id);
+            writerBusy = true;
+            const buttons = document.querySelectorAll('#formModal .btn_save_storyD');
+            buttons.forEach(b=>b.disabled=true);
+            $.ajax({type:'POST',url,data,processData:false,contentType:false,dataType:'json',
+                success: function(result) {
+                    if (result.success === true) { location.reload(); return; }
+                    const msg=result.messageFail || 'Unable to save story.';
+                    const error=form.querySelector('#errorMessage'); if(error) error.textContent=msg;
+                    writerNotice(msg);
+                }, error: function(xhr) { writerNotice(xhr.responseJSON?.messageFail || 'Unable to save story. HTTP '+xhr.status); },
+                complete: function(){writerBusy=false;buttons.forEach(b=>b.disabled=false);}
             });
         }
-        //=== Delete Story ===//
-        function deleteStory(idStory) {
-            $.ajax({
-                type: 'POST',
-                url: "/Story/Delete",
-                data: {
-                    idStory,
-                    __RequestVerificationToken: document.querySelector('#rawStoryToken input[name="__RequestVerificationToken"]').value
-                },
-                success: function (data) {
-                    if (!data.story) { alert(data.message || "Delete failed."); return; }
-                    alert("Delete successfully!!!");
-                    ReloadStoryList();
-                },
-                error: function (err) {
-
-                },
-                complete: function (e) {
-
-                },
-            });
+        async function deleteStory(idStory, button) {
+            if(writerBusy) return;
+            writerBusy=true;
+            try {
+                const dialog=document.getElementById('rawStoryDeleteDialog');
+                document.getElementById('rawStoryDeleteName').textContent=button?.closest('.story_author_container')?.querySelector('h3')?.textContent || '';
+                dialog.returnValue='cancel';
+                const yes=await new Promise(resolve=>{dialog.addEventListener('close',()=>resolve(dialog.returnValue==='delete'),{once:true});dialog.showModal();});
+                if(!yes)return;
+                const result=await $.ajax({type:'POST',url:'/Story/Delete',dataType:'json',data:{idStory,__RequestVerificationToken:document.querySelector('#rawStoryToken input[name="__RequestVerificationToken"]').value}});
+                if(result.story!==true){writerNotice(result.message || 'Unable to delete story.');return;}
+                writerNotice('Story deleted successfully.',true); ReloadStoryList();
+            } catch(e){writerNotice('Unable to delete story. Please refresh before retrying.');} finally {writerBusy=false;}
         }
         function ReloadStoryList() {
             $.ajax({
@@ -206,7 +195,7 @@ $(document).on("change", "#file", function () {
                 error: function (err) {
                     console.error("Failed to load edit story:", err);
 
-                    alert(
+                    writerNotice(
                         "Unable to open the edit story form. HTTP " +
                         err.status
                     );
@@ -215,60 +204,7 @@ $(document).on("change", "#file", function () {
         }
 
 
-        function editStory(idStory) {
-
-            const form = document.getElementById("editStoryForm");
-            const errorMessage = document.getElementById("errorMessage");
-
-            if (!form.reportValidity()) {
-                return;
-            }
-
-            const formData = new FormData(form);
-
-            formData.set("StoryId", idStory);
-
-            $.ajax({
-                type: "POST",
-                url: "/Story/Edit",
-                data: formData,
-                processData: false,
-                contentType: false,
-
-                success: function (data) {
-
-                    if (data.success) {
-
-                        const modalElement =
-                            document.getElementById("formModal");
-
-                        const modal =
-                            bootstrap.Modal.getInstance(modalElement);
-
-                        if (modal) {
-                            modal.hide();
-                        }
-
-                        window.location.reload();
-
-                    } else {
-
-                        errorMessage.textContent =
-                            data.messageFail || "Failed to edit story.";
-                    }
-                },
-
-                error: function (err) {
-
-                    console.error(err);
-
-                    errorMessage.textContent =
-                        "Unable to update story. HTTP " + err.status;
-                }
-            });
-        }
-
-
+        function editStory(idStory) { saveStory("editStoryForm", "/Story/Edit", "Story updated successfully.", idStory); }
         function updateStoryList() {
             $.ajax({
                 type: "GET",

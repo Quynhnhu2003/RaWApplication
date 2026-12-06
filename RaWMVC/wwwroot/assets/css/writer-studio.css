@@ -1,0 +1,216 @@
+ .writer-studio{max-width:1100px;margin:48px auto;padding:0 24px;color:#332c28}.writer-back{color:#965443;text-decoration:none}.writer-header{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin:24px 0}.writer-header h1{font-size:clamp(24px,4vw,36px);margin:6px 0;overflow-wrap:anywhere}.writer-header small,.writer-chapter-row small{color:#74685e}.writer-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.writer-actions button,.writer-actions a,.writer-modal-footer .btn_save_storyD{background:#965443;color:white;border:1px solid #965443;border-radius:9px;padding:10px 16px;text-decoration:none;cursor:pointer}.writer-actions .writer-secondary{background:#fffdf9;color:#70463b;border:1px solid #d9c8ba}.writer-actions button:disabled{opacity:.5;cursor:wait}.writer-paper,.writer-chapter-row{background:#fffdf9;border:1px solid #e5dcd0;border-radius:16px;padding:clamp(18px,4vw,40px);margin-bottom:16px;box-shadow:0 6px 24px #332c2809}.writer-paper label{display:block;font-weight:600;margin:12px 0 8px}.writer-paper input:not([type=hidden]),.writer-paper textarea,.writer-editor{width:100%;box-sizing:border-box;border:1px solid #ded4c8;border-radius:8px;padding:14px;background:white;color:#332c28;font:inherit}.writer-paper input:not([type=hidden]){font-size:24px}.writer-paper textarea,.writer-editor{line-height:1.8;min-height:360px;overflow-wrap:anywhere}.writer-editor:focus{outline:2px solid #965443}.writer-chapter-row{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:22px}.writer-chapter-row h3{font-size:22px;margin:8px 0}.writer-status{display:inline-block;background:#e8eee6;color:#385844;border-radius:20px;padding:4px 12px}.writer-modal-header,.writer-modal-footer{background:#f7f4ee;color:#332c28;padding:20px 24px}.writer-story-body{background:#fffdf9;padding:24px}.writer-story-grid{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,2fr);gap:24px;align-items:start}.writer-story-grid>[id=errorMessage],.writer-story-grid>.text-danger,.writer-story-grid>input{grid-column:1/-1}.writer-story-grid .writer-cover{width:100%;min-width:0;min-height:240px!important;border:1px dashed #bda99a;background:#f7f4ee;border-radius:12px;padding:16px;box-sizing:border-box}.writer-story-fields{min-width:0}.writer-story-fields .input_details{margin:0 0 14px}.writer-story-fields .input__field,.writer-story-fields select{width:100%;border:1px solid #d9c8ba;border-radius:8px;padding:10px;background:white;color:#332c28}.writer-story-fields textarea{min-height:120px}.writer-story-fields label{display:block;margin-bottom:5px;font-weight:600;color:#332c28}#writerError{color:#a13d32}#writerPreviewText{white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:650px){.writer-studio{margin:24px auto;padding:0 12px}.writer-story-grid{grid-template-columns:1fr}.writer-story-body{padding:16px}.writer-header{align-items:flex-start}.writer-actions{gap:6px}}
+/* Full-width Writer Studio */
+
+.writer-studio {
+    width: calc(100vw - 48px);
+    max-width: none !important;
+    box-sizing: border-box;
+    margin: 24px 0 24px calc(50% - 50vw + 24px);
+    padding: 0;
+    min-height: calc(100dvh - 140px);
+}
+
+.writer-header {
+    margin: 16px 0;
+}
+
+.writer-paper {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 24px 32px;
+}
+
+.writer-paper input:not([type="hidden"]) {
+    width: 100%;
+    font-size: 30px;
+}
+
+.writer-studio .writer-editor,
+.writer-studio .writer-paper textarea {
+    width: 100%;
+    min-height: max(360px, calc(100dvh - 380px));
+    padding: 24px;
+    font-size: 18px;
+    line-height: 1.9;
+}
+
+@media (max-width: 768px) {
+    .writer-studio {
+        width: calc(100vw - 24px);
+        margin-left: calc(50% - 50vw + 12px);
+        margin-top: 16px;
+    }
+
+    .writer-paper {
+        padding: 16px;
+    }
+
+    .writer-studio .writer-editor {
+        padding: 16px;
+        font-size: 16px;
+    }
+}
+
+
+/* Restrict non-editor pages to centered layout */
+
+.writer-studio:not(:has(.writer-editor)) {
+    width: calc(100% - 32px);
+    max-width: 1100px !important;
+    margin: 32px auto !important;
+    padding: 0;
+    min-height: auto;
+}
+
+@media (max-width: 768px) {
+    .writer-studio:not(:has(.writer-editor)) {
+        width: calc(100% - 24px);
+        margin: 16px auto !important;
+    }
+}
+
+
+/* Chapter action buttons - Pastel hover */
+
+.writer-studio a[href*="/Chapter/Detail"],
+.writer-studio a[href*="/Chapter/Edit"],
+.writer-studio button,
+.writer-studio a {
+    transition: background-color 0.2s ease,
+                border-color 0.2s ease,
+                color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+/* Read - Pastel Green */
+.writer-studio a[href*="/Chapter/Detail"]:hover {
+    background-color: #DCEBE0 !important;
+    border-color: #B5D2BD !important;
+    color: #42684C !important;
+}
+
+/* Edit - Pastel Blue */
+.writer-studio a[href*="/Chapter/Edit"]:hover {
+    background-color: #DCE8F5 !important;
+    border-color: #B6CDE5 !important;
+    color: #45658A !important;
+}
+
+/* Delete - Pastel Pink */
+.writer-studio button[data-delete]:hover,
+.writer-studio button[data-chapter-delete]:hover,
+.writer-studio button.btn-danger:hover,
+.writer-studio button.btn-outline-danger:hover,
+.writer-studio form[action*="Delete"] button:hover,
+.writer-studio a[href*="/Chapter/Delete"]:hover {
+    background-color: #F7DCE0 !important;
+    border-color: #E9B9C1 !important;
+    color: #A34F5D !important;
+}
+
+
+/* Fix Delete button pastel hover */
+
+.writer-studio .writer-chapter-row button[onclick^="deleteChapter"]:hover {
+    background-color: #F7DCE0 !important;
+    border-color: #E9B9C1 !important;
+    color: #A34F5D !important;
+    cursor: pointer;
+}
+
+
+/* Chapter delete confirmation */
+
+.raw-delete-dialog {
+    width: min(420px, calc(100% - 32px));
+    max-width: 420px;
+    padding: 32px;
+    margin: auto;
+    border: 1px solid #e5ded3;
+    border-radius: 24px;
+    background: #fffdf9;
+    color: #332c28;
+    text-align: center;
+    box-shadow: 0 24px 80px #332c2833;
+}
+
+.raw-delete-dialog::backdrop {
+    background: rgba(51, 44, 40, 0.45);
+    backdrop-filter: blur(3px);
+}
+
+.raw-delete-dialog[open] {
+    animation: rawDeleteAppear .22s ease-out;
+}
+
+.raw-delete-icon {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    background: #f7dce0;
+    color: #a34f5d;
+}
+
+.raw-delete-dialog h2 {
+    font-size: 26px;
+    margin: 0 0 12px;
+}
+
+.raw-delete-dialog p {
+    color: #756b63;
+    font-size: 16px;
+    line-height: 1.7;
+    margin-bottom: 24px;
+}
+
+.raw-delete-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.raw-delete-actions button {
+    flex: 1;
+    padding: 12px 10px;
+    border: 1px solid #d9c8ba;
+    border-radius: 10px;
+    background: #fffdf9;
+    color: #70463b;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+.raw-delete-actions button[value="cancel"]:hover {
+    background: #eee8df;
+}
+
+.raw-delete-actions button[value="delete"] {
+    background: #f7dce0;
+    border-color: #e9b9c1;
+    color: #a34f5d;
+}
+
+.raw-delete-actions button[value="delete"]:hover {
+    background: #edbec7;
+    border-color: #d99ca9;
+}
+
+@keyframes rawDeleteAppear {
+    from { opacity: 0; transform: translateY(12px) scale(.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .raw-delete-dialog[open] {
+        animation: none;
+    }
+}
+
+/* Writer feedback */
+.writer-my-stories .btn-outline-primary:hover {background:#dce8f5!important;color:#45658a!important;border-color:#b6cde5!important;}
+.writer-my-stories .btn-outline-danger:hover {background:#f7dce0!important;color:#a34f5d!important;border-color:#e9b9c1!important;}
+.writer-feedback-toast {display:flex;align-items:center;gap:16px;padding:16px 20px;margin:8px;border-radius:12px;background:#f8e3e5;color:#873b49;border:1px solid #e9b9c1;box-shadow:0 8px 24px #332c2820;max-width:360px;pointer-events:auto;}
+.writer-feedback-toast.is-success {background:#e6efe7;color:#42684c;border-color:#b5d2bd;}
+.writer-feedback-toast button {margin-left:auto;background:none;border:0;color:inherit;font-size:22px;cursor:pointer;}

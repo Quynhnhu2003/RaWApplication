@@ -380,6 +380,20 @@ namespace RaWMVC.Controllers
 
             var savedReadingListIds = new List<Guid>();
 
+            // Resume only a published chapter belonging to this story and reader.
+            Guid? resumeChapterId = null;
+            if (user != null && chapterIds.Count > 0)
+            {
+                resumeChapterId = await _context.ChapterReadCounts
+                    .AsNoTracking()
+                    .Where(r => r.UserId == user.Id && chapterIds.Contains(r.ChapterId))
+                    .OrderByDescending(r => r.ReadDate)
+                    .ThenByDescending(r => r.ChapterReadId)
+                    .Select(r => (Guid?)r.ChapterId)
+                    .FirstOrDefaultAsync();
+            }
+            ViewData["ResumeChapterId"] = resumeChapterId;
+
             // 5. Get personal reading lists
             if (user != null)
             {

@@ -958,3 +958,26 @@
         transition: none !important;
     }
 }
+
+/* Literary confirmation dialogs: native top layer, independent of page layout. */
+body dialog.rl-dialog { position:fixed !important; inset:0 !important; margin:auto !important; width:min(460px,calc(100% - 32px)); height:fit-content; max-height:calc(100dvh - 32px); padding:0; border:1px solid #ded5ca; border-radius:24px; background:#fffdf9; color:#332c28; box-shadow:0 20px 70px #332c2840; }
+body dialog.rl-dialog:not([open]) { display:none !important; }
+body dialog.rl-dialog::backdrop { background:#332c2870; backdrop-filter:blur(3px); }
+body .rl-dialog .rl-dialog-header { padding:24px 24px 16px; background:#fffdf9; border-color:#e8dfd4; }
+body .rl-dialog .rl-dialog-header h2 { color:#332c28; font-size:23px; }
+body .rl-dialog .rl-dialog-body { padding:20px 24px; }
+body .rl-dialog .rl-dialog-body p { color:#756b63; overflow-wrap:anywhere; }
+body .rl-dialog .rl-dialog-body input { box-sizing:border-box; background:#fffdf9; border:1px solid #cfc3b7; color:#332c28; }
+body .rl-dialog .rl-dialog-body input:focus { outline:2px solid #b58b54; outline-offset:2px; }
+body .rl-dialog footer.rl-dialog-footer { background:#f7f4ee !important; color:#332c28; border-top:1px solid #e8dfd4; padding:16px 24px; display:flex; flex-wrap:wrap; justify-content:flex-end; }
+body .rl-dialog .rl-btn-secondary { background:#fffdf9; border-color:#d9c8ba; color:#70463b !important; }
+body .rl-dialog .rl-btn-secondary:hover { background:#eee5d8; }
+body .rl-dialog .rl-btn-primary { background:#965443; color:white !important; }
+body .rl-dialog .rl-btn-primary:hover { background:#783e30; }
+body .rl-dialog .rl-btn-danger { background:#f7dce0; border-color:#e9b9c1; color:#a34f5d !important; }
+body .rl-dialog .rl-btn-danger:hover { background:#efc3cb; }
+body .rl-dialog .rl-btn { white-space:normal; }
+body .rl-dialog .rl-btn:disabled { opacity:.6; cursor:wait; }
+body .rl-announcement { background:#e6efe7; color:#42684c; border:1px solid #b5d2bd; }
+body .rl-announcement[data-type="error"] { background:#f8e3e5; color:#a34f5d; border-color:#e9b9c1; }
+@media(max-width:480px) { body .rl-dialog footer.rl-dialog-footer { padding:16px; } body .rl-dialog footer .rl-btn { flex:1; } }

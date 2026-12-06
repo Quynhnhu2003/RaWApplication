@@ -1,4 +1,4 @@
-﻿@model List<RaWMVC.ViewModels.StoryViewModel>
+@model List<RaWMVC.ViewModels.StoryViewModel>
 
 @if (Model != null && Model.Count > 0)
 {
@@ -54,7 +54,7 @@
                         <i class="fa-regular fa-pen-to-square"></i>
                     </button>
 
-                    <button class="btn btn-outline-danger w-50 mb-3" onclick="deleteStory('@story.StoryId')">
+                    <button class="btn btn-outline-danger w-50 mb-3" onclick="deleteStory('@story.StoryId', this)">
                         <i class="fa-solid fa-trash"></i>
                     </button>
                 </div>

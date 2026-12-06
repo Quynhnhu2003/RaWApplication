@@ -1,80 +1,18 @@
-﻿@model RaWMVC.ViewModels.ChapterViewModel
-
-<main class="main_content">
-    <div class="subnavigate d-flex rounded w-100" style="height: 60px">
-        <div class="chapter_number d-flex justify-content-between w-100">
-            <div class="btn-group">
-                <a class="btn_chapter ms-3 mt-3 text-dark text-decoration-none"
-                   href="~/Story/ListChapter?idStory=@Model.StoryId">
-                    <i class="fa-solid fa-chevron-left"></i>
-                    <span class="fw-bold fs-4">@Model.ChapterTitle</span>
-                </a>
-            </div>
-            <div class="save_cancel mt-2 me-3">
-                <button type="button" class="btn_cancel">Cancel</button>
-@*                 <button type="submit"
-                        class="btn_save_storyD"
-                        onclick="editChapter('@Model.ChapterId');"
-                        style="min-width: 75px">
-                    Save
-                </button> *@
-                <button type="button" class="btn_save_storyD" onclick="editChapter('@Model.ChapterId', false);">Save</button>
-                <button type="button" class="btn_save_storyD" onclick="editChapter('@Model.ChapterId', true);">Publish</button>
-                <button type="button" class="btn_save_storyD">Preview</button>
-            </div>
-        </div>
-    </div>
-    <div class="main_content_dashboard mt-3 p-2">
-        <form asp-action="Edit" id="editChapterForm" method="post" asp-antiforgery="true" enctype="multipart/form-data">
-            <input type="hidden" asp-for="ChapterId" class="form-control" />
-            <input type="hidden" asp-for="StoryId" class="form-control" />
-            <input type="hidden" asp-for="PublishDate" name="name" value="" />
-
-            <section class="content_editor_container">
-                <div class="content-wrapper mt-4">
-                    <div class="d-flex text-center w-100 fs-3 justify-content-center align-self-center">
-                        <input class="border border-0 w-25 ms-2"
-                               id="chapterTitle"
-                               asp-for="ChapterTitle"
-                               placeholder="Untitled Part" />
-                    </div>
-                    <textarea contenteditable="true"
-                              asp-for="ChapterContent"
-                              id="chapterContent"
-                              class="mt-4 border border-0 w-100 h-100 w-100" placeholder="Click here to start writing...........">
-                    </textarea>
-                </div>
-            </section>
-        </form>
-    </div>
+@model RaWMVC.ViewModels.ChapterViewModel
+<link rel="stylesheet" href="~/assets/css/writer-studio.css" asp-append-version="true" />
+<main class="writer-studio">
+    <a class="writer-back" href="@Url.Action("ListChapter", "Story", new { idStory = Model.StoryId })">← Back to chapters</a>
+    <header class="writer-header"><div><small>RaW / Writer studio</small><h1>Edit chapter</h1></div><div class="writer-actions"><a class="writer-secondary" href="@Url.Action("ListChapter", "Story", new { idStory = Model.StoryId })">Cancel</a><button form="writerForm" type="submit" name="isPublish" value="@(Model.IsPublished && !Model.IsDraft ? "true" : "false")">Save changes</button><button form="writerForm" type="submit" name="isPublish" value="true">Publish</button><button type="button" id="writerPreview" class="writer-secondary">Preview</button></div></header>
+    <form asp-action="Edit" method="post" asp-antiforgery="true" id="writerForm" class="writer-paper">
+        <input asp-for="ChapterId" type="hidden" /><input asp-for="StoryId" type="hidden" />
+        <label asp-for="ChapterTitle">Chapter title</label><input asp-for="ChapterTitle" maxlength="75" required placeholder="Untitled chapter" />
+        <label asp-for="ChapterContent">Chapter content</label><textarea asp-for="ChapterContent" maxlength="1000000" rows="18" placeholder="Start writing your story…"></textarea>
+        <p id="writerError" role="alert"></p>
+    </form>
+    <section id="writerPreviewPanel" class="writer-paper" hidden><h2 id="writerPreviewTitle"></h2><div id="writerPreviewText"></div></section>
 </main>
 @section Scripts {
-    <script>
-        function editChapter(idChapter, isPublish) {
-            let formData = new FormData(document.getElementById("editChapterForm"));
-            formData.set("ChapterId", idChapter);
-            formData.append("isPublish", isPublish); // Thêm trạng thái xuất bản vào formData
+<script src="~/assets/js/writer-feedback.js" asp-append-version="true"></script>
 
-            $.ajax({
-                type: "POST",
-                url: "/Chapter/Edit",
-                data: formData,
-                processData: false,
-                contentType: false,
-                success: function (data) {
-                    if (data.success) {
-                        alert("Chapter updated successfully!");
-                        // Optionally clear form or redirect
-                    } else {
-                        alert("Error: " + data.message);
-                    }
-                },
-                error: function (err) {
-                    console.error("Error:", err);
-                    alert("An error occurred while updating the chapter.");
-                }
-            });
-        }
-
-    </script>
+<script src="~/assets/js/writer-studio.js" asp-append-version="true"></script>
 }

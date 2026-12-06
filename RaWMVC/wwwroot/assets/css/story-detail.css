@@ -829,3 +829,7 @@
     width: 18px;
     text-align: center;
 }
+
+/* Last opened chapter, not completion percentage */
+.raw-resume-progress { flex: 1 0 100%; display: grid; gap: 6px; color: #756b63; font-size: .9rem; }
+.raw-resume-progress progress { width: 100%; max-width: 420px; height: 8px; accent-color: #739681; }

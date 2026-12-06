@@ -12,6 +12,10 @@
 
     var chapters = Model.Chapters ?? new List<ChapterViewModel>();
     var firstChapter = chapters.FirstOrDefault();
+    var resumeId = ViewData["ResumeChapterId"] is Guid id ? (Guid?)id : null;
+    var resumeChapter = chapters.FirstOrDefault(c => c.ChapterId == resumeId);
+    var readingChapter = resumeChapter ?? firstChapter;
+    var readingPosition = resumeChapter == null ? 0 : chapters.IndexOf(resumeChapter) + 1;
 
     var coverUrl = Model.Medium != null &&
         !string.IsNullOrWhiteSpace(Model.Medium.FileName)
@@ -173,11 +177,25 @@
                     <a class="raw-detail-btn raw-btn-primary"
                        asp-controller="Chapter"
                        asp-action="Detail"
-                       asp-route-idChapter="@firstChapter.ChapterId">
+                       asp-route-idChapter="@(readingChapter!.ChapterId)">
 
                         <i class="fa-solid fa-book-open"></i>
-                        Start reading
+                        @(resumeChapter == null ? "Start reading" : $"Continue reading · Chapter {readingPosition}")
                     </a>
+                    @if (resumeChapter != null)
+                    {
+                        <a class="raw-detail-btn raw-btn-outline"
+                           asp-controller="Chapter" asp-action="Detail"
+                           asp-route-idChapter="@firstChapter.ChapterId">
+                            Start from beginning
+                        </a>
+                        <div class="raw-resume-progress">
+                            <span>Last opened: @resumeChapter.ChapterTitle</span>
+                            <span>Chapter @readingPosition of @chapters.Count</span>
+                            <progress max="@chapters.Count" value="@readingPosition"
+                                      aria-label="Last opened chapter position"></progress>
+                        </div>
+                    }
                 }
                 else
                 {

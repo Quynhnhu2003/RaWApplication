@@ -1,10 +1,218 @@
-﻿@page
+@page
 @model AccessDeniedModel
 @{
     ViewData["Title"] = "Access denied";
 }
 
-<header>
-    <h1 class="text-danger">@ViewData["Title"]</h1>
-    <p class="text-danger">You do not have access to this resource.</p>
-</header>
+<style>
+    .raw-denied-page {
+        min-height: 65vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 48px 20px;
+        background: #F7F4EE;
+        box-sizing: border-box;
+    }
+
+    .raw-denied-card {
+        width: 100%;
+        max-width: 540px;
+        padding: 44px 36px;
+        background: #FFFDF9;
+        border: 1px solid #E5DED3;
+        border-radius: 24px;
+        text-align: center;
+        box-sizing: border-box;
+        box-shadow: 0 12px 40px rgba(51,44,40,.06);
+        animation: rawDeniedEnter .5s ease both;
+    }
+
+    .raw-denied-icon {
+        width: 88px;
+        height: 88px;
+        margin: 0 auto 24px;
+        display: grid;
+        place-items: center;
+        background: #F1E3D8;
+        color: #A76350;
+        border-radius: 50%;
+    }
+
+    .raw-denied-code {
+        color: #A76350;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 2.5px;
+        margin-bottom: 14px;
+    }
+
+    .raw-denied-card h1 {
+        font-family: Georgia, serif;
+        font-size: clamp(28px, 4vw, 36px);
+        line-height: 1.25;
+        color: #332C28;
+        margin: 0 0 18px;
+    }
+
+    .raw-denied-description {
+        color: #756B63;
+        font-size: 16px;
+        line-height: 1.8;
+        margin-bottom: 24px;
+    }
+
+    .raw-denied-note {
+        background: #F7F4EE;
+        border-radius: 12px;
+        padding: 14px 16px;
+        color: #756B63;
+        font-size: 14px;
+        margin-bottom: 28px;
+    }
+
+    .raw-denied-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .raw-denied-actions a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 13px 22px;
+        border-radius: 10px;
+        font-size: 15px;
+        text-decoration: none !important;
+        transition: background .2s, transform .2s;
+    }
+
+    .raw-denied-home {
+        background: #A76350;
+        border: 1px solid #A76350;
+        color: #FFF !important;
+    }
+
+    .raw-denied-home:hover {
+        background: #8E5141;
+        transform: translateY(-2px);
+    }
+
+    .raw-denied-explore {
+        background: #FFFDF9;
+        border: 1px solid #D8CFC3;
+        color: #756B63 !important;
+    }
+
+    .raw-denied-explore:hover {
+        background: #E3EDE4;
+        border-color: #B5D2BD;
+        color: #42684C !important;
+        transform: translateY(-2px);
+    }
+
+    .raw-denied-caption {
+        margin: 28px 0 0;
+        color: #81766C;
+        font-size: 13px;
+        font-style: italic;
+    }
+
+    @@keyframes rawDeniedEnter {
+        from {
+            opacity: 0;
+            transform: translateY(14px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .raw-denied-page {
+            padding: 24px 16px;
+        }
+
+        .raw-denied-card {
+            padding: 32px 20px;
+        }
+
+        .raw-denied-actions a {
+            width: 100%;
+            box-sizing: border-box;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .raw-denied-card {
+            animation: none;
+        }
+
+        .raw-denied-actions a {
+            transition: none;
+        }
+
+        .raw-denied-actions a:hover {
+            transform: none;
+        }
+    }
+</style>
+
+<main class="raw-denied-page">
+    <section class="raw-denied-card"
+             aria-labelledby="rawDeniedTitle">
+
+        <div class="raw-denied-icon" aria-hidden="true">
+            <svg width="42" height="42"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.5"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+                <path d="M12 8v5"/>
+                <path d="M12 16h.01"/>
+            </svg>
+        </div>
+
+        <div class="raw-denied-code">
+            403 &middot; ACCESS DENIED
+        </div>
+
+        <h1 id="rawDeniedTitle">
+            This chapter is off-limits.
+        </h1>
+
+        <p class="raw-denied-description">
+            You don't have permission to access this page.
+            But there are still plenty of stories
+            waiting to be discovered.
+        </p>
+
+        <div class="raw-denied-note">
+            This page requires additional permissions.
+        </div>
+
+        <div class="raw-denied-actions">
+            <a class="raw-denied-home"
+               href="@Url.Action("Index", "Home", new { area = "" })">
+                &larr; Back to home
+            </a>
+
+            <a class="raw-denied-explore"
+               href="@Url.Content("~/Home/FullSearch")">
+                Explore stories
+            </a>
+        </div>
+
+        <p class="raw-denied-caption">
+            Every reader has another story to discover.
+        </p>
+
+    </section>
+</main>

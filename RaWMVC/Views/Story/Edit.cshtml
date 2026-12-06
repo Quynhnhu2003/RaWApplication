@@ -9,9 +9,10 @@
         : "";
 }
 
-<div class="modal-header">
+<link rel="stylesheet" href="~/assets/css/writer-studio.css" asp-append-version="true" />
+<div class="modal-header writer-modal-header">
     <h1 class="modal-title fs-5" id="exampleModalLabel">
-        Story Deails
+        Edit story details
     </h1>
     <button type="button"
             class="btn-close"
@@ -19,8 +20,8 @@
             aria-label="Close"></button>
 </div>
 <form asp-action="Edit" id="editStoryForm" method="post" asp-antiforgery="true" enctype="multipart/form-data">
-    <div class="modal-body">
-        <div>
+    <div class="modal-body writer-story-body">
+        <div class="writer-story-grid">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="StoryId" class="form-control" />
             <input type="hidden" asp-for="PublishDate" name="name" value="" />
@@ -28,7 +29,7 @@
             <div id="errorMessage" class="text-danger"></div>
 
             <label for="file"
-                class="custum-file-upload mb-4"
+                class="custum-file-upload writer-cover"
                 style="height: auto; min-height: 200px;">
 
                 <div id="uploadPlaceholder"
@@ -70,17 +71,17 @@
                     accept="image/jpeg,image/png" />
 
             </label>
-
+<div class="writer-story-fields">
             <div class="input_details">
-                <label class="input__label">Title of Story</label>
-                <input id="titleStory" asp-for="StoryTitle" class="input__field" type="text" />
+                <label class="input__label">Story title</label>
+                <input id="titleStory" maxlength="200" asp-for="StoryTitle" class="input__field" type="text" />
             </div>
             <div class="input_details">
                 <label class="input__label">Description</label>
-                <textarea id="descriptionStory" asp-for="StoryDescription" class="input__field input__field--textarea"></textarea>
+                <textarea id="descriptionStory" maxlength="5000" rows="5" asp-for="StoryDescription" class="input__field input__field--textarea"></textarea>
             </div>
             <div class="input_details">
-                <label class="input__label">Category:</label>
+                <label class="input__label">Genre</label>
                 <select class="form-select"
                         id="categorySelect"
                         asp-for="GenreId"
@@ -89,7 +90,7 @@
                 </select>
             </div>
             <div class="input_details">
-                <label class="input__label">Tag:</label>
+                <label class="input__label">Tag</label>
                 <select class="form-select"
                         id="tagSelect"
                         asp-for="TagId"
@@ -98,7 +99,7 @@
                 </select>
             </div>
             <div class="input_details">
-                <label class="input__label">Status:</label>
+                <label class="input__label">Status</label>
                 <select class="form-select"
                         id="statusSelect"
                         asp-for="StatusId"
@@ -107,10 +108,11 @@
                 </select>
             </div>
         </div>
+        </div>
     </div>
 
 </form>
-<div class="modal-footer">
+<div class="modal-footer writer-modal-footer">
     <button type="button"
             class="btn_cancel"
             data-bs-dismiss="modal">

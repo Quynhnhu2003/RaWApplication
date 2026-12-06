@@ -1387,3 +1387,36 @@
         transition: none !important;
     }
 }
+
+
+/* Community native dialog alignment: scoped to this module. */
+body dialog#rcPostDialog.rc-dialog {
+  position: fixed !important;
+  inset: 0 !important;
+  margin: auto !important;
+  transform: none !important;
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 32px));
+  height: fit-content;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  background: #fffdf9;
+  border: 1px solid #ded5ca;
+  border-radius: 20px;
+  color: #332c28;
+}
+body dialog#rcPostDialog.rc-dialog::backdrop { background: #30241f80; backdrop-filter: blur(3px); }
+body dialog#rcPostDialog.rc-dialog:not([open]) { display: none !important; }
+body dialog#rcPostDialog.rc-dialog :is(.rc-dialog-footer,.rd-form-footer) { flex-wrap: wrap; background: transparent; }
+
+/* Inline community editing */
+.raw-inline-editor { display:grid; gap:10px; margin:12px 0; min-width:0; }
+.raw-inline-editor textarea { width:100%; box-sizing:border-box; min-height:120px; resize:vertical; padding:12px; border:1px solid #d9c8ba; border-radius:10px; background:#fffdf9; color:#332c28; font:inherit; line-height:1.6; }
+.raw-inline-editor small { text-align:right; color:#756b63; }
+.raw-inline-editor [role=alert] { color:#a34f5d; }
+.raw-inline-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+.raw-inline-actions button { padding:10px 16px; border:1px solid #d9c8ba; border-radius:8px; background:#fffdf9; color:#70463b; cursor:pointer; }
+.raw-inline-actions button[type=submit] { background:#965443; color:white; border-color:#965443; }
+.raw-inline-actions button:disabled { opacity:.55; cursor:not-allowed; }
+[data-post-content][hidden], [data-rd-content][hidden] { display:none!important; }

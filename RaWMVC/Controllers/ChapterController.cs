@@ -34,7 +34,8 @@ namespace RaWMVC.Controllers
             if (!await _context.Stories.AnyAsync(s => s.StoryId == idStory && s.UserId == owner.Id)) return NotFound();
             var ChapterVM = new ChapterViewModel
             {
-                StoryId = idStory
+                StoryId = idStory,
+                ChapterId = Guid.NewGuid()
             };
             return View(ChapterVM);
         }
@@ -44,7 +45,7 @@ namespace RaWMVC.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ChapterViewModel ChapterVM, bool isPublish)
         {
-            if (string.IsNullOrWhiteSpace(ChapterVM.ChapterTitle) || ChapterVM.ChapterTitle.Trim().Length > 75 || (ChapterVM.ChapterContent?.Length ?? 0) > 1000000)
+            if (ChapterVM.ChapterId == Guid.Empty || string.IsNullOrWhiteSpace(ChapterVM.ChapterTitle) || ChapterVM.ChapterTitle.Trim().Length > 75 || (ChapterVM.ChapterContent?.Length ?? 0) > 1000000)
                 return Json(new { success = false, message = "Invalid chapter title or content length." });
             try
             {
@@ -59,13 +60,20 @@ namespace RaWMVC.Controllers
                     return Json(new { success = false, message = "Story not found." });
                 }
 
+                var existing = await _context.Chapters.AsNoTracking().SingleOrDefaultAsync(c => c.ChapterId == ChapterVM.ChapterId);
+                if (existing != null)
+                {
+                    if (existing.StoryId != story.StoryId) return Conflict();
+                    TempData["MessageSuccess"] = "Chapter already saved.";
+                    return Json(new { success = true, redirectUrl = Url.Action("ListChapter", "Story", new { idStory = story.StoryId }) });
+                }
                 var maxPosition = await _context.Chapters
                     .Where(c => c.StoryId == ChapterVM.StoryId)
                     .MaxAsync(c => (int?)c.Position) ?? 0;
 
                 var Chapter = new Chapter
                 {
-                    ChapterId = Guid.NewGuid(),
+                    ChapterId = ChapterVM.ChapterId,
                     ChapterTitle = ChapterVM.ChapterTitle.Trim(),
                     ChapterContent = ChapterContentSanitizer.Sanitize(ChapterVM.ChapterContent),
                     Position = maxPosition + 1,
@@ -79,7 +87,8 @@ namespace RaWMVC.Controllers
                 if (isPublish) await new NotificationService(_context, _userManager).NotifyFollowersAsync(NotificationKind.NewChapter, Chapter.ChapterId, Chapter.ChapterId, author, Chapter.PublishDate, story.StoryTitle, Chapter.ChapterTitle);
                 await _context.SaveChangesAsync();
 
-                return Json(new { success = true, message = isPublish ? "Chapter published successfully." : "Chapter saved as draft successfully." });
+                TempData["MessageSuccess"] = isPublish ? "Chapter published successfully." : "Chapter saved as draft successfully.";
+                return Json(new { success = true, redirectUrl = Url.Action("ListChapter", "Story", new { idStory = story.StoryId }) });
             }
             catch (Exception)
             {
@@ -140,7 +149,8 @@ namespace RaWMVC.Controllers
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
 
-            return Json(new { success = true, message = "Chapter updated successfully." });
+            TempData["MessageSuccess"] = "Chapter updated successfully.";
+            return Json(new { success = true, redirectUrl = Url.Action("ListChapter", "Story", new { idStory = chapter.StoryId }) });
         }
 
         [Authorize(Roles = "Author, Admintrator")]

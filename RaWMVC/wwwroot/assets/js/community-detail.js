@@ -9,7 +9,7 @@
     const submit = form.querySelector("[data-rd-submit]");
     let pending = null, busy = false;
     function notify(message, failure = false) {
-      root.querySelector("[data-rd-status]").textContent = message;
+      const status = root.querySelector("[data-rd-status]"); if (status) status.textContent = message;
       if (typeof window.showToast === "function") window.showToast(failure ? "error" : "success", failure ? "Error" : "Community", message, 4000);
     }
     async function send(url, fields) {
@@ -20,6 +20,43 @@
       if (!response.ok || !data?.success) throw new Error(data?.message || `Request failed (${response.status}). Refresh and try again.`);
       return data;
     }
+
+    function inlineEdit(card, selector, limit, save, feedback, lock) {
+        const original = card.querySelector(selector);
+        if (!original || card.querySelector('.raw-inline-editor')) return;
+        const form = document.createElement('form');
+        form.className = 'raw-inline-editor';
+        const input = document.createElement('textarea');
+        input.value = original.textContent;
+        input.maxLength = limit; input.required = true; input.rows = 5;
+        input.setAttribute('aria-label', 'Edit content');
+        const counter = document.createElement('small');
+        const error = document.createElement('div'); error.setAttribute('role','alert');
+        const actions = document.createElement('div'); actions.className = 'raw-inline-actions';
+        const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'Cancel';
+        const submit = document.createElement('button'); submit.type = 'submit'; submit.textContent = 'Save changes';
+        actions.append(cancel, submit); form.append(input, counter, error, actions);
+        const buttons = [...card.querySelectorAll('button')].filter(b => !b.disabled);
+        buttons.forEach(b => b.disabled = true);
+        original.hidden = true; original.after(form);
+        let saving = false;
+        function update() { counter.textContent = `${input.value.length} / ${limit}`; submit.disabled = saving || !input.value.trim() || input.value.length > limit; }
+        function close() { form.remove(); original.hidden = false; buttons.forEach(b => b.disabled = false); lock(false); }
+        lock(true); update(); input.focus();
+        input.addEventListener('input', update);
+        cancel.addEventListener('click', () => { if (!saving) close(); });
+        form.addEventListener('keydown', e => { if (e.key === 'Escape' && !saving) { e.preventDefault(); close(); } });
+        form.addEventListener('submit', async e => {
+            e.preventDefault(); if (saving || !input.value.trim() || input.value.length > limit) return;
+            saving = true; input.disabled = cancel.disabled = true; update(); error.textContent = '';
+            let result;
+            try { result = await save(input.value.trim()); }
+            catch (err) { error.textContent = err.message; saving = false; input.disabled = cancel.disabled = false; update(); feedback(err.message, true); return; }
+            original.textContent = result.postContent ?? result.replyContent ?? input.value.trim();
+            close(); feedback(result.message || 'Changes saved.', false);
+        });
+    }
+
     function reload() {
       if (!root.hasAttribute("data-rd-detail")) location.hash = "conversation";
       location.reload();
@@ -54,6 +91,10 @@
       const card = button.closest("[data-reply-card], [data-rd-post]");
       if (!card) return;
       const action = button.dataset.rdAction, reply = action.endsWith("reply"), deleting = action.startsWith("delete");
+      if (!deleting) {
+        inlineEdit(card, "[data-rd-content]", reply ? 300 : 1000, content => send(reply ? root.dataset.editReplyUrl : root.dataset.editUrl, {...(reply ? {idReply:card.dataset.replyId} : {}),idPost:card.dataset.postId,content}), notify, value => busy = value);
+        return;
+      }
       pending = {action,reply,deleting,card};
       form.reset(); error.textContent = "";
       form.querySelector("h2").textContent = `${deleting ? "Delete" : "Edit"} ${reply ? "reply" : "post"}`;

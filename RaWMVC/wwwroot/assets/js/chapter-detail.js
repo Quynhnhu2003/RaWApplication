@@ -211,11 +211,6 @@ document.addEventListener("DOMContentLoaded", function () {
             document.getElementById("rawHeaderLikeCount")
                 .textContent = result.likeCount;
 
-            notify(
-                "success",
-                liked ? "Chapter liked" : "Like removed",
-                result.message
-            );
 
         } catch (error) {
             notify("error", "Something went wrong", error.message);
@@ -363,11 +358,6 @@ document.addEventListener("DOMContentLoaded", function () {
             commentInput.value = "";
             updateCommentLength();
 
-            notify(
-                "success",
-                "Comment posted",
-                result.message
-            );
 
         } catch (error) {
             notify("error", "Something went wrong", error.message);

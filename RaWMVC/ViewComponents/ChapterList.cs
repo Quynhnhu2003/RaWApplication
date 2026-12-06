@@ -26,10 +26,12 @@ namespace RaWMVC.ViewComponents
             {
                 StoryId = story.StoryId,
                 StoryTitle = story.StoryTitle,
-                Chapters = story.Chapters.Select(c => new ChapterViewModel
+                Chapters = story.Chapters.OrderBy(c => c.Position).ThenBy(c => c.ChapterId).Select(c => new ChapterViewModel
                 {
                     ChapterId = c.ChapterId,
-                    //Position = c.Position,
+                    Position = c.Position,
+                    IsPublished = c.IsPublished,
+                    IsDraft = c.IsDraft,
                     ChapterTitle = c.ChapterTitle,
                     PublishDate = c.PublishDate
                 }).ToList()

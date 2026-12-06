@@ -161,41 +161,6 @@
 
         </article>
 
-        <article class="rl-stat-card">
-
-            <span class="rl-stat-icon">
-                <svg viewBox="0 0 24 24">
-                    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/>
-                    <circle cx="12" cy="12" r="3"/>
-                </svg>
-            </span>
-
-            <div>
-                <strong id="rldReadCount">
-                    @totalReads.ToString("N0")
-                </strong>
-                <span>Total Reads</span>
-            </div>
-
-        </article>
-
-        <article class="rl-stat-card">
-
-            <span class="rl-stat-icon">
-                <svg viewBox="0 0 24 24">
-                    <path d="M12 21 4 13C-2 7 6 1 12 8c6-7 14-1 8 5z"/>
-                </svg>
-            </span>
-
-            <div>
-                <strong id="rldLikeCount">
-                    @totalLikes.ToString("N0")
-                </strong>
-                <span>Total Likes</span>
-            </div>
-
-        </article>
-
     </section>
 
     <!-- Search and Sort -->
@@ -217,20 +182,7 @@
         </div>
 
         <div class="rl-toolbar">
-
-            <div class="rl-search">
-
-                <svg viewBox="0 0 24 24">
-                    <circle cx="10" cy="10" r="6"/>
-                    <path d="m15 15 6 6"/>
-                </svg>
-
-                <input type="search"
-                       id="rldSearch"
-                       placeholder="Search this collection..."
-                       aria-label="Search reading list" />
-
-            </div>
+            <input type="search" class="rl-select" id="rldSearch" placeholder="Search this collection..." aria-label="Search this collection" />
 
             <select class="rl-select"
                     id="rldSort"
@@ -457,7 +409,7 @@
 
     <dialog class="rl-dialog"
             id="rldDialog"
-            aria-labelledby="rldDialogTitle">
+            aria-labelledby="rldDialogTitle" aria-describedby="rldDialogDescription">
 
         <form id="rldDialogForm">
 

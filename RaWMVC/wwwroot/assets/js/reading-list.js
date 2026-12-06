@@ -44,6 +44,8 @@
         }
 
         const announcement = $("#rldAnnouncement");
+        if (!announcement) return;
+        announcement.dataset.type = type;
 
         announcement.textContent = `${title}: ${message}`;
 
@@ -312,11 +314,9 @@
         $("#rldChapterCount").textContent =
             chapters.toLocaleString();
 
-        $("#rldReadCount").textContent =
-            reads.toLocaleString();
+        if ($("#rldReadCount")) $("#rldReadCount").textContent = reads.toLocaleString();
 
-        $("#rldLikeCount").textContent =
-            likes.toLocaleString();
+        if ($("#rldLikeCount")) $("#rldLikeCount").textContent = likes.toLocaleString();
 
         filterStories();
     }
@@ -641,6 +641,7 @@
 
                     url.hash = "lists";
 
+                    try { sessionStorage.setItem("rawLibraryNotice", result.message || "Reading list deleted successfully."); } catch (_) {}
                     window.location.assign(url.href);
 
                     return;
@@ -685,6 +686,7 @@
             dialogError.textContent = error.message;
 
             dialogError.hidden = false;
+            notify("error", "Unable to complete action", error.message);
 
         } finally {
 

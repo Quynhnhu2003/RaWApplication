@@ -45,6 +45,8 @@
         }
 
         const announcement = $("#rlAnnouncement");
+        if (!announcement) return;
+        announcement.dataset.type = type;
 
         announcement.textContent = `${title}: ${message}`;
 
@@ -56,6 +58,11 @@
 
         }, 4000);
     }
+
+    try {
+        const message = sessionStorage.getItem("rawLibraryNotice");
+        if (message) { sessionStorage.removeItem("rawLibraryNotice"); notify("success", "Library updated", message); }
+    } catch (_) {}
 
     // ========================================
     // 2. Secure POST Requests
@@ -459,7 +466,7 @@
 
             : getStoryCards().length;
 
-        $("#rlSavedCount").textContent = count;
+        if ($("#rlSavedCount")) $("#rlSavedCount").textContent = count;
 
         $("#rlStoriesTabCount").textContent = count;
 
@@ -476,11 +483,11 @@
 
         ).length;
 
-        $("#rlListCount").textContent = cards.length;
+        if ($("#rlListCount")) $("#rlListCount").textContent = cards.length;
 
         $("#rlListsTabCount").textContent = cards.length;
 
-        $("#rlCustomCount").textContent = customCount;
+        if ($("#rlCustomCount")) $("#rlCustomCount").textContent = customCount;
 
         filterLists();
     }
@@ -743,6 +750,7 @@
                     // Reload to retrieve the new server-rendered list.
                     activateTab("lists");
 
+                    try { sessionStorage.setItem("rawLibraryNotice", result.message || "Reading list created successfully."); } catch (_) {}
                     window.location.reload();
 
                     return;
@@ -834,6 +842,7 @@
             dialogError.textContent = error.message;
 
             dialogError.hidden = false;
+            notify("error", "Unable to complete action", error.message);
 
         } finally {
 
