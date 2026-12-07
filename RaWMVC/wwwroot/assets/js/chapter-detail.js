@@ -391,6 +391,20 @@ document.addEventListener("DOMContentLoaded", function () {
         commentList.appendChild(empty);
     }
 
+    const deleteDialog = document.createElement("dialog");
+    deleteDialog.className = "raw-delete-dialog";
+    deleteDialog.setAttribute("aria-labelledby", "rawDeleteTitle");
+    deleteDialog.setAttribute("aria-describedby", "rawDeleteDescription");
+    deleteDialog.innerHTML = `<form method="dialog"><div class="raw-delete-icon" aria-hidden="true"><i class="fa-solid fa-trash"></i></div><h2 id="rawDeleteTitle">Delete comment?</h2><p id="rawDeleteDescription">Are you sure you want to delete this comment? This action cannot be undone.</p><div class="raw-delete-actions"><button value="cancel" autofocus>Cancel</button><button value="delete">Delete comment</button></div></form>`;
+    document.body.appendChild(deleteDialog);
+    function confirmDelete() {
+        if (deleteDialog.open) return Promise.resolve(false);
+        deleteDialog.returnValue = "cancel";
+        return new Promise(resolve => {
+            deleteDialog.addEventListener("close", () => resolve(deleteDialog.returnValue === "delete"), { once: true });
+            deleteDialog.showModal();
+        });
+    }
     commentList.addEventListener("click", async function (event) {
         const button = event.target.closest(
             "[data-delete-comment]"
@@ -398,7 +412,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (!button || button.disabled) return;
 
-        if (!window.confirm("Delete this comment?")) return;
+        if (!await confirmDelete()) return;
+        if (button.disabled || !button.isConnected) return;
 
         button.disabled = true;
 

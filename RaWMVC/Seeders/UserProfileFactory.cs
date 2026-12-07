@@ -35,6 +35,7 @@ public static class UserProfileFactory
             var profile = new RaWMVCUser
             {
                 UserName = username,
+                Email = username.ToLowerInvariant() + "@example.com",
                 FirstName = firstName,
                 LastName = lastName,
                 Introduction = introduction,

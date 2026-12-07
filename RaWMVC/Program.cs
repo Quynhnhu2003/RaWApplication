@@ -1,4 +1,4 @@
-﻿using RaWMVC.Data;
+using RaWMVC.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RaWMVC.Areas.Identity.Data;
@@ -107,6 +107,14 @@ builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IUserConfirmation<RaWMV
 builder.Services.Configure<IdentityOptions>(o => o.SignIn.RequireConfirmedAccount = true);
 builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(1));
 var app = builder.Build();
+
+if (args.Contains("--backfill-demo-emails"))
+{
+    if (!app.Environment.IsDevelopment() || args.Any(a => a.StartsWith("--seed-")))
+        throw new InvalidOperationException("Email backfill requires Development and no other seed command.");
+    await DemoDataSeeder.BackfillEmailsAsync(app.Services);
+    return;
+}
 
 // =========================================
 // PHASE 12 - STANDALONE REPORT SEEDING

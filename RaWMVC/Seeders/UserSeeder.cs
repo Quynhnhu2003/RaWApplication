@@ -22,6 +22,9 @@ public static class UserSeeder
         {
             user = profile;
 
+            if (string.IsNullOrWhiteSpace(user.Email) || await userManager.FindByEmailAsync(user.Email) != null)
+                throw new InvalidOperationException("Missing or duplicate demo email.");
+
             var result = await userManager.CreateAsync(
                 user, password);
 

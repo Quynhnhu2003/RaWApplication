@@ -1,6 +1,6 @@
 @{ var section = ViewContext.RouteData.Values["controller"]?.ToString(); var action = ViewContext.RouteData.Values["action"]?.ToString(); }
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>@ViewData["Title"] — RaW Studio</title><link rel="stylesheet" href="@Url.Content("~/assets/css/admin-studio.css")"/></head>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>@ViewData["Title"] — RaW Studio</title><link rel="stylesheet" href="~/assets/css/admin-studio.css" asp-append-version="true"/></head>
 <body class="raw-admin"><a class="ra-skip" href="#ra-main">Skip to content</a><aside id="ra-sidebar" class="ra-sidebar" aria-label="Administration navigation"><a class="ra-brand" href="@Url.Action("Index","Admin")">RaW <small>STUDIO</small></a><p class="ra-nav-label">WORKSPACE</p><nav>
 @foreach(var item in new[] { ("Overview","Admin","Index","◫"), ("Users","User","Index","◎"), ("Stories","Admin","Stories","▤"), ("Reports","Report","ManageReports","⚑"), ("Genres","Genre","Index","◇"), ("Tags","Tag","Index","#"), ("Statuses","Status","Index","≡") }) {
  var active = section == item.Item2 && action == item.Item3;

@@ -12,8 +12,23 @@
     var reads = await Db.ChapterReadCounts.LongCountAsync(r => published.Any(c => c.ChapterId == r.ChapterId));
     var stats = new[] { (Value: members, Label: "Community members", Icon: "♧"), (Value: stories, Label: "Published stories", Icon: "▤"), (Value: chapters, Label: "Published chapters", Icon: "✎"), (Value: reads, Label: "Chapter reads", Icon: "◎") };
     var genres = await Db.Genres.AsNoTracking().OrderBy(g => g.Position).ThenBy(g => g.GenreName).ToListAsync();
-    var covers = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
-        ["Romance"]="img_cover_romance.jpg", ["Action and Adventure"]="img_cover_Action_and_Adventure.jpg", ["Fantasy"]="img_cover_Fantasy.jpg", ["Fanfiction"]="img_cover_Fanfiction.jpg", ["Magical Realism"]="img_cover_Magical_Realism.jpg", ["Thriller"]="img_cover_Thriller.jpg", ["Science Fiction"]="img_cover_Science_Fiction.jpg", ["Crossover"]="img_cover_Crossover_Stories.jpg", ["Horror"]="img_cover_Horror.jpg" };
+    var genreIcons = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
+        ["Fantasy"]="fantasy",
+        ["Romance"]="romance",
+        ["Adventure"]="adventure",
+        ["Mystery"]="mystery",
+        ["Slice of Life"]="slice-life",
+        ["Science Fiction"]="science-fiction",
+        ["Action"]="action",
+        ["Drama"]="drama",
+        ["Thriller"]="thriller",
+        ["Historical"]="historical",
+        ["Horror"]="horror",
+        ["Comedy"]="comedy",
+        ["Supernatural"]="supernatural",
+        ["School Life"]="school-life",
+        ["Psychological"]="psychological",
+        ["Action and Adventure"]="adventure", ["Sci-Fi"]="science-fiction", ["Magical Realism"]="fantasy" };
     var login = Url.Content("~/Identity/Account/Login");
     var register = Url.Content("~/Identity/Account/Register");
 }
@@ -30,9 +45,9 @@
     </div></section>
     <section class="rg-section" aria-labelledby="rg-genres-title"><header class="rg-heading" data-rg-reveal><span class="rg-kicker">FIND YOUR NEXT FAVORITE</span><h2 id="rg-genres-title">Explore genres</h2><p>There's a story for every kind of reader.</p></header><div class="rg-genres">
     @foreach (var genre in genres) {
-        var cover = covers.TryGetValue(genre.GenreName, out var file) ? file : "img_cover_Fantasy.jpg";
+        var icon = genreIcons.TryGetValue(genre.GenreName?.Trim() ?? "", out var key) ? key : "default";
         var search = Url.Action("FullSearch", "Home", new { GenreIds = genre.GenreId });
-        <a class="rg-genre" data-rg-reveal href="@search"><img src="@Url.Content("~/assets/img/" + cover)" alt="" loading="lazy" decoding="async"/><span>@genre.GenreName</span></a>
+        <a class="rg-genre" data-rg-reveal href="@search"><span class="rg-genre-icon rg-genre-icon--@icon" aria-hidden="true"><img src="@Url.Content("~/assets/img/genre-icons/" + icon + ".svg")" alt="" width="32" height="32" decoding="async"/></span><span>@genre.GenreName</span></a>
     }
     </div></section>
     <section class="rg-section"><header class="rg-heading" data-rg-reveal><span class="rg-kicker">YOUR STORY. YOUR COMMUNITY.</span><h2>Make RaW your own.</h2></header><div class="rg-features"><article data-rg-reveal><span class="rg-symbol">01</span><h3>Read</h3><p>Discover stories, explore chapters and save your favorites.</p></article><article data-rg-reveal><span class="rg-symbol">02</span><h3>Write</h3><p>Create stories, manage drafts and publish chapters.</p></article><article data-rg-reveal><span class="rg-symbol">03</span><h3>Connect</h3><p>Follow authors, leave comments and join community conversations.</p></article></div></section>

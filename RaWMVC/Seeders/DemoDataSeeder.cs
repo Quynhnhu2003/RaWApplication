@@ -386,6 +386,38 @@ public static class DemoDataSeeder
             "Standalone report seeding completed.");
     }
 
+    public static async Task BackfillEmailsAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<RaWIdentityContext>();
+        ValidateDatabase(db, "RaWIdentityContext");
+        var normalizer = scope.ServiceProvider.GetRequiredService<ILookupNormalizer>();
+        var profiles = UserProfileFactory.Generate(new SeedOptions());
+        var expected = profiles.ToDictionary(p => p.Profile.UserName!, p => p.Profile.Email!, StringComparer.OrdinalIgnoreCase);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var users = await db.Users.ToListAsync();
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var user in users)
+        {
+            if (!string.IsNullOrWhiteSpace(user.Email)) used.Add(normalizer.NormalizeEmail(user.Email)!);
+            if (!string.IsNullOrWhiteSpace(user.NormalizedEmail)) used.Add(user.NormalizedEmail);
+        }
+        int updated = 0;
+        foreach (var user in users)
+        {
+            if (!string.IsNullOrWhiteSpace(user.Email) || user.UserName == null || !expected.TryGetValue(user.UserName, out var email)) continue;
+            var normalized = normalizer.NormalizeEmail(email)!;
+            if (!used.Add(normalized)) throw new InvalidOperationException("Demo email collision; no changes committed.");
+            user.Email = email;
+            user.NormalizedEmail = normalized;
+            updated++;
+        }
+        var remaining = users.Count(u => string.IsNullOrWhiteSpace(u.Email));
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        Console.WriteLine($"Demo emails updated: {updated}; remaining missing emails (non-demo): {remaining}");
+    }
+
     private static void ValidateDatabase(
         DbContext context,
         string expectedDatabase)
